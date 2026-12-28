@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLOCKBUSTERS — ESL Classroom Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PeerJS & QRCode.js for Zero-Server Classroom Mobile Phone Buzzers -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Montserrat, Oswald & Inter for authentic British ITV Blockbusters broadcast look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bb-navy: #04091e;
+            --bb-blue: #1d4ed8;
+            --bb-white: #f8fafc;
+            --bb-gold: #facc15;
+            --bb-amber: #f59e0b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bb-navy);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .font-broadcast {
+            font-family: 'Montserrat', sans-serif;
+            letter-spacing: 0.04em;
+        }
+
+        .font-led {
+            font-family: 'Oswald', sans-serif;
+            letter-spacing: 0.05em;
+        }
+
+        /* Iconic Blockbusters Studio Backdrop */
+        .blockbusters-stage {
+            background:
+                radial-gradient(circle at 12% 50%, rgba(248, 250, 252, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 88% 50%, rgba(37, 99, 235, 0.35) 0%, transparent 45%),
+                radial-gradient(circle at 50% 15%, rgba(250, 204, 21, 0.18) 0%, transparent 50%),
+                linear-gradient(180deg, #030717 0%, #09153d 50%, #030614 100%);
+        }
+
+        /* SVG Honeycomb Animations */
+        .hex-poly {
+            transition: fill 0.28s ease, stroke 0.28s ease, filter 0.28s ease;
+        }
+
+        @keyframes pulseSelectedHex {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.85)); }
+            50% { filter: drop-shadow(0 0 22px rgba(250, 204, 21, 1)); }
+        }
+
+        .hex-selected {
+            animation: pulseSelectedHex 1s infinite ease-in-out;
+        }
+
+        @keyframes goldRunChampion {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.8)); }
+            50% { transform: scale(1.03); filter: drop-shadow(0 0 36px rgba(250, 204, 21, 1)); }
+        }
+
+        .animate-gold-win {
+            animation: goldRunChampion 1s infinite ease-in-out;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #070d26; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="min-h-screen select-none">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: TEACHER CONTROL PANEL (Default view on Monitor 1)             -->
+    <!-- ===================================================================== -->
+    <div id="teacher-view" class="hidden min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+        <!-- Top Navigation Header -->
+        <header class="bg-slate-900 border-b border-amber-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-300 via-amber-400 to-blue-600 flex items-center justify-center font-broadcast font-black text-slate-950 text-lg shadow-md border border-amber-200">
+                    BB
+                </div>
+                <div>
+                    <h1 class="font-broadcast font-black text-lg tracking-wider text-white leading-tight">
+                        BLOCKBUSTERS <span class="text-amber-400 text-xs font-bold uppercase ml-1 px-2 py-0.5 bg-blue-950 border border-amber-400/50 rounded-full">Teacher Controller</span>
+                    </h1>
+                    <p class="text-xs text-slate-400" id="sync-status-text">Dual-Screen Sync Ready • Monitor 1</p>
+                </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openJoinBuzzerPrompt()" class="px-3.5 py-2 rounded-lg bg-cyan-950 hover:bg-cyan-900 border-2 border-cyan-400 text-cyan-200 font-black text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer">
+                    <span>🔔</span>
+                    <span>Join Buzzer Room</span>
+                </button>
+
+                <button onclick="openBuzzerModal()" id="toolbar-buzzer-btn" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg shadow-blue-500/25 border border-cyan-300/60 transition cursor-pointer">
+                    <span>📱</span>
+                    <span id="toolbar-buzzer-label">Phone Buzzers</span>
+                </button>
+
+                <button onclick="openStudentWindow()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                    Launch Student Display (Monitor 2)
+                </button>
+
+                <button onclick="toggleTeacherAudio()" id="teacher-audio-btn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                    <span id="teacher-audio-icon">🔊</span>
+                    <span id="teacher-audio-label">Audio: ON</span>
+                </button>
+
+                <button onclick="exportGameJSON()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+                    ⬇ Export JSON
+                </button>
+
+                <label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+                    ⬆ Import JSON
+                    <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importGameJSON(event)">
+                </label>
+
+                <button onclick="showConfirmModal('Reset to Default ESL Sample Game?', 'This will restore the built-in Head-to-Head Honeycomb boards and the 60-Second Gold Run finale.', resetToDefaultGame)" class="px-3 py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-200 text-xs font-semibold transition cursor-pointer">
+                    Reset Sample
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Teacher Workspace Grid -->
+        <main class="flex-1 max-w-[1680px] w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- LEFT COLUMN (3 cols): Show Boards / Rounds & White vs. Blue Teams -->
+            <div class="lg:col-span-3 flex flex-col gap-5">
+
+                <!-- 1. GAME BOARDS / ROUNDS -->
+                <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-md">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-broadcast font-bold text-sm uppercase tracking-wider text-amber-400">1. Game Boards</h2>
+                        <button onclick="addNewBoard()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-black transition cursor-pointer">
+                            + Add Board
+                        </button>
+                    </div>
+                    <div id="rounds-list-container" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+
+                <!-- 2. WHITE TEAM (Left-to-Right) vs. BLUE TEAM (Top-to-Bottom) -->
+                <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-md flex-1 flex flex-col space-y-3">
+                    <div>
+                        <h2 class="font-broadcast font-bold text-sm uppercase tracking-wider text-amber-400">2. Teams & Paths</h2>
+                        <p class="text-[11px] text-slate-400">White connects Left ↔ Right • Blue connects Top ↕ Bottom</p>
+                    </div>
+
+                    <!-- Live Mobile Phone Buzzer Banner on Teacher Controller -->
+                    <div id="teacher-buzzer-banner" class="hidden p-2.5 rounded-xl bg-amber-950/90 border-2 border-amber-400 flex items-center justify-between gap-2 shadow-lg">
+                        <div class="min-w-0">
+                            <div class="text-[9px] font-broadcast font-black uppercase tracking-wider text-amber-300">🔔 BUZZED IN FIRST!</div>
+                            <div id="teacher-buzzed-team-name" class="text-xs font-black text-white truncate">Team Name</div>
+                        </div>
+                        <button type="button" onclick="clearMobileBuzzers()" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] shrink-0 cursor-pointer">
+                            Reset Buzzers
+                        </button>
+                    </div>
+
+                    <!-- White Team Card -->
+                    <div id="teacher-white-team-card" class="p-3 rounded-xl bg-slate-950 border-2 border-slate-200/80 space-y-2 transition-all">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded bg-white text-slate-950 font-broadcast font-black text-[10px] uppercase">WHITE (← →)</span>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] text-slate-400">Wins:</span>
+                                <button onclick="adjustTeamWins('WHITE', -1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">-</button>
+                                <span id="white-wins-display" class="font-led font-bold text-lg text-white px-1.5">0</span>
+                                <button onclick="adjustTeamWins('WHITE', 1)" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-xs font-bold cursor-pointer">+</button>
+                            </div>
+                        </div>
+                        <input type="text" id="white-team-name" oninput="updateTeamName('WHITE', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-black text-white focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <!-- Blue Team Card -->
+                    <div id="teacher-blue-team-card" class="p-3 rounded-xl bg-slate-950 border-2 border-blue-500 space-y-2 transition-all">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded bg-blue-600 text-white font-broadcast font-black text-[10px] uppercase">BLUE (↑ ↓)</span>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] text-slate-400">Wins:</span>
+                                <button onclick="adjustTeamWins('BLUE', -1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">-</button>
+                                <span id="blue-wins-display" class="font-led font-bold text-lg text-cyan-300 px-1.5">0</span>
+                                <button onclick="adjustTeamWins('BLUE', 1)" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-xs font-bold cursor-pointer">+</button>
+                            </div>
+                        </div>
+                        <input type="text" id="blue-team-name" oninput="updateTeamName('BLUE', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-black text-white focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <!-- Gold Run 60-Second Timer Box (Visible on Gold Run boards or anytime) -->
+                    <div id="gold-run-timer-card" class="p-3 rounded-xl bg-gradient-to-r from-amber-950/70 to-slate-950 border border-amber-400/50 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-broadcast font-black uppercase text-amber-400">🏆 Gold Run 60s Clock</span>
+                            <span id="teacher-gr-timer" class="font-led font-bold text-2xl text-white">60s</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="startGoldRunTimer()" class="py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">▶ Start</button>
+                            <button onclick="pauseGoldRunTimer()" class="py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">⏸ Pause</button>
+                            <button onclick="resetGoldRunTimer()" class="py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">↺ 60s</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- MIDDLE COLUMN (6 cols): Interactive Honeycomb Board & Hex Clue Editor -->
+            <div class="lg:col-span-6 flex flex-col gap-5">
+                <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-md flex-1 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2 class="font-broadcast font-bold text-sm uppercase tracking-wider text-amber-400">3. Interactive Honeycomb & Clue Editor</h2>
+                        <div class="flex items-center gap-2">
+                            <select id="edit-board-type" onchange="changeCurrentBoardType(this.value)" class="bg-slate-950 border border-amber-400/60 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-300 focus:outline-none">
+                                <option value="HEAD_TO_HEAD">Head-to-Head (5×4 Grid)</option>
+                                <option value="GOLD_RUN">Gold Run Finale (5×4 Left→Right)</option>
+                            </select>
+                            <button onclick="resetAllHexesInBoard()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer">
+                                ↺ Reset Hexes
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Board Title Input -->
+                    <div class="mb-3 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                        <label class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Board Theme / ESL Topic</label>
+                        <input type="text" id="edit-board-title" oninput="updateCurrentBoardTitle(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <!-- Interactive Teacher Honeycomb SVG -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex flex-col items-center justify-center mb-3">
+                        <div class="text-[11px] text-slate-400 mb-1">Click any hexagon on the grid to select it and read/edit its clue:</div>
+                        <div id="teacher-hex-svg-wrapper" class="w-full max-w-[540px]">
+                            <!-- SVG Honeycomb rendered via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Selected Hexagon Clue & Answer Editor -->
+                    <div class="bg-slate-950 border border-cyan-500/40 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-broadcast font-black uppercase text-cyan-300" id="selected-hex-header">Selected Hex #1</span>
+                            <div class="flex items-center gap-2">
+                                <label class="text-[11px] text-slate-400 font-bold">Letters:</label>
+                                <input type="text" id="edit-hex-letters" maxlength="4" oninput="updateSelectedHexField('letters', this.value.toUpperCase())"
+                                    class="w-16 bg-slate-900 border border-amber-400/70 rounded px-2 py-1 text-xs font-broadcast font-black uppercase text-center text-amber-300">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <div class="sm:col-span-8">
+                                <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1">Teacher's Verbal Clue ("What 'PH' is...")</label>
+                                <input type="text" id="edit-hex-clue" oninput="updateSelectedHexField('clue', this.value)"
+                                    placeholder="e.g. What 'PH' is a verb meaning to call someone by telephone?"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[10px] uppercase text-emerald-400 font-bold mb-1">Target Answer</label>
+                                <input type="text" id="edit-hex-answer" oninput="updateSelectedHexField('answer', this.value)"
+                                    placeholder="e.g. Phone"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-400">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN (3 cols): Live Broadcast Controls, Hex Awarding & Intro Music -->
+            <div class="lg:col-span-3 flex flex-col gap-5">
+                <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-md flex-1 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <h2 class="font-broadcast font-bold text-sm uppercase tracking-wider text-amber-400">4. Live Show Controls</h2>
+
+                        <!-- Student Screen View & Theme Music -->
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2">
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Student Screen View</div>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                <button onclick="setStudentStageMode('TITLE_CARD')" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-left text-xs font-bold text-slate-200 flex items-center justify-between cursor-pointer">
+                                    <span>🎬 Blockbusters Logo</span>
+                                    <span class="text-[10px] text-slate-400">Intro</span>
+                                </button>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <button onclick="triggerIntroAudio('ONCE')" class="py-1.5 px-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/60 text-emerald-200 font-bold text-[11px] cursor-pointer">
+                                        ▶ Play Once
+                                    </button>
+                                    <button onclick="triggerIntroAudio('LOOP')" class="py-1.5 px-1.5 rounded-lg bg-amber-950 hover:bg-amber-900 border border-amber-500/60 text-amber-200 font-bold text-[11px] cursor-pointer">
+                                        🔁 Loop
+                                    </button>
+                                    <button onclick="triggerIntroAudio('STOP')" class="py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-[11px] cursor-pointer">
+                                        ⏹ Stop
+                                    </button>
+                                </div>
+                                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <label class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-amber-300 cursor-pointer">
+                                            📁 Upload Custom MP3
+                                            <input type="file" accept="audio/*" class="hidden" onchange="handleCustomMusicUpload(event)">
+                                        </label>
+                                        <button id="clear-custom-music-btn" onclick="clearCustomMusic()" class="hidden px-2 py-1 rounded bg-rose-950 hover:bg-rose-900 text-[10px] font-bold text-rose-300 cursor-pointer">
+                                            Reset Default
+                                        </button>
+                                    </div>
+                                    <div id="custom-music-status" class="text-[10px] text-slate-400 truncate">Using built-in synth theme</div>
+                                </div>
+                                <button onclick="setStudentStageMode('HONEYCOMB_BOARD')" class="w-full py-2 px-3 rounded-lg bg-blue-900/85 hover:bg-blue-800 border border-blue-600 text-left text-xs font-bold text-white flex items-center justify-between cursor-pointer">
+                                    <span>⬡ Live Honeycomb Grid</span>
+                                    <span class="text-[10px] text-amber-300">Board</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ACTIVE HEXAGON LIVE ACTION BOX -->
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-amber-400/50 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] uppercase tracking-wider text-amber-400 font-bold">Active Hexagon</span>
+                                <span id="live-hex-badge" class="text-xs font-broadcast font-black px-2.5 py-0.5 rounded bg-amber-400 text-slate-950">PH</span>
+                            </div>
+
+                            <div id="teacher-live-clue-box" class="bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs space-y-1">
+                                <div class="text-white font-semibold" id="live-clue-text">Select a hexagon on the board.</div>
+                                <div class="text-emerald-400 font-bold" id="live-answer-text">Ans: —</div>
+                            </div>
+
+                            <!-- Head-to-Head Owner Buttons -->
+                            <div id="h2h-award-controls" class="space-y-2">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button onclick="setSelectedHexOwner('WHITE')" class="py-2.5 px-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-broadcast font-black text-xs shadow cursor-pointer">
+                                        ⬜ White Wins
+                                    </button>
+                                    <button onclick="setSelectedHexOwner('BLUE')" class="py-2.5 px-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-broadcast font-black text-xs shadow cursor-pointer">
+                                        🟦 Blue Wins
+                                    </button>
+                                </div>
+                                <button onclick="setSelectedHexOwner('NONE')" class="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] cursor-pointer">
+                                    Clear Hexagon (Yellow)
+                                </button>
+                            </div>
+
+                            <!-- Gold Run Owner Buttons -->
+                            <div id="gold-run-award-controls" class="hidden space-y-2">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button onclick="setSelectedHexOwner('GOLD')" class="py-2.5 px-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-broadcast font-black text-xs shadow cursor-pointer">
+                                        ★ Correct (Gold)
+                                    </button>
+                                    <button onclick="setSelectedHexOwner('BLOCKED')" class="py-2.5 px-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-broadcast font-black text-xs shadow cursor-pointer">
+                                        ✕ Pass / Blocked
+                                    </button>
+                                </div>
+                                <button onclick="setSelectedHexOwner('NONE')" class="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] cursor-pointer">
+                                    Reset Hexagon
+                                </button>
+                            </div>
+
+                            <!-- Optional Clue Display Toggle -->
+                            <label class="flex items-center gap-2 cursor-pointer bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                                <input type="checkbox" id="show-clue-on-screen-chk" onchange="toggleShowClueOnScreen(this.checked)" class="w-4 h-4 accent-amber-400 rounded">
+                                <span class="text-[11px] text-slate-300 font-medium">Show Clue Text on Student Screen</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Soundboard Quick SFX -->
+                    <div class="mt-4 bg-slate-950 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2">Quick Show SFX</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="broadcastSfx('BUZZER')" class="py-1.5 px-2 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 text-[11px] font-bold cursor-pointer">🚨 Wrong / Buzz</button>
+                            <button onclick="broadcastSfx('FANFARE')" class="py-1.5 px-2 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold cursor-pointer">🏆 Board Win!</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: STUDENT PUBLIC DISPLAY (#display on Monitor 2)                -->
+    <!-- ===================================================================== -->
+    <div id="display-view" class="hidden min-h-screen w-full blockbusters-stage text-white flex flex-col justify-between p-4 md:p-6 relative overflow-hidden">
+
+        <!-- Top Bar: Branding, Board Badge & Audio Unlock -->
+        <header class="flex items-center justify-between z-20 mb-2">
+            <div class="flex items-center gap-3">
+                <div class="px-5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 border-2 border-white shadow-[0_0_25px_rgba(250,204,21,0.5)]">
+                    <span class="font-broadcast font-black tracking-[0.14em] text-lg md:text-2xl text-slate-950">BLOCKBUSTERS</span>
+                </div>
+                <span id="display-board-badge" class="hidden sm:inline-block px-3.5 py-1 rounded-full bg-slate-950/85 border border-cyan-400/50 text-xs font-broadcast font-black uppercase tracking-widest text-cyan-300">
+                    HEAD-TO-HEAD
+                </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="openJoinBuzzerPrompt()" class="px-3.5 py-1.5 rounded-full bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-400 text-cyan-200 font-bold text-xs tracking-wide shadow transition cursor-pointer flex items-center gap-1.5">
+                    <span>🔔</span> Join Buzzer Room
+                </button>
+                <button id="display-audio-btn" onclick="enableDisplayAudio()" class="px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs tracking-wide shadow-lg transition cursor-pointer flex items-center gap-1.5">
+                    <span>🔇</span> Click to Enable Show Audio
+                </button>
+                <button onclick="switchToTeacherMode()" class="px-3 py-1.5 rounded-full bg-slate-900/60 hover:bg-slate-800 border border-slate-700/70 text-[11px] text-slate-400 hover:text-white transition cursor-pointer">
+                    Teacher Mode
+                </button>
+            </div>
+        </header>
+
+        <!-- Center Stage -->
+        <main class="flex-1 flex flex-col items-center justify-center my-2 z-10 max-w-[1650px] w-full mx-auto">
+
+            <!-- MODE A: BLOCKBUSTERS TITLE LOGO SCREEN -->
+            <div id="stage-title-card" class="flex flex-col items-center justify-center text-center py-6">
+                <div class="px-10 py-10 md:px-16 md:py-12 rounded-3xl bg-gradient-to-b from-[#0f2366] via-[#071138] to-[#03071a] border-4 border-amber-400 shadow-[0_0_80px_rgba(250,204,21,0.4)]">
+                    <div class="flex items-center justify-center gap-3 mb-4">
+                        <span class="w-10 h-10 rounded-lg bg-white border-2 border-slate-900 inline-block"></span>
+                        <span class="w-10 h-10 rounded-lg bg-amber-400 border-2 border-slate-900 inline-block"></span>
+                        <span class="w-10 h-10 rounded-lg bg-blue-600 border-2 border-white inline-block"></span>
+                    </div>
+                    <div class="font-broadcast font-black text-4xl sm:text-6xl md:text-8xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-500 drop-shadow-[0_5px_0_rgba(0,0,0,0.9)] leading-none">
+                        BLOCKBUSTERS
+                    </div>
+                    <div class="mt-5 inline-block px-6 py-1.5 rounded-full bg-blue-600 border border-cyan-300 text-white font-broadcast font-black text-xs md:text-base tracking-[0.25em] uppercase shadow-lg">
+                        ESL Classroom Edition
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE B: LIVE HONEYCOMB GRID STAGE -->
+            <div id="stage-honeycomb-board" class="hidden w-full flex flex-col items-center">
+                <!-- Board Topic & Optional Clue Banner -->
+                <div class="w-full max-w-4xl mb-3 text-center">
+                    <h2 id="display-board-title" class="font-broadcast font-black text-lg sm:text-2xl md:text-3xl text-amber-300 uppercase tracking-wide">
+                        Board Theme
+                    </h2>
+                    <div id="display-active-clue-banner" class="hidden mt-2 px-6 py-2.5 rounded-2xl bg-slate-950/90 border-2 border-cyan-400 text-white font-broadcast font-bold text-base sm:text-xl md:text-2xl shadow-xl">
+                        Clue text appears here
+                    </div>
+                </div>
+
+                <!-- Main Honeycomb Board + Side Goal Rails -->
+                <div class="w-full max-w-5xl flex items-center justify-center gap-2 sm:gap-4">
+                    <!-- Left Goal Rail (WHITE Team Start) -->
+                    <div id="left-goal-rail" class="hidden sm:flex flex-col items-center justify-center w-12 md:w-16 h-64 md:h-80 rounded-2xl bg-white border-4 border-slate-900 shadow-[0_0_25px_rgba(255,255,255,0.4)] text-slate-950 font-broadcast font-black text-xs tracking-widest [writing-mode:vertical-rl] rotate-180">
+                        WHITE GOAL
+                    </div>
+
+                    <!-- Center Honeycomb SVG -->
+                    <div class="flex-1 max-w-[680px] flex flex-col items-center">
+                        <!-- Top Goal Bar (BLUE Team Start) -->
+                        <div id="top-goal-bar" class="w-3/4 py-1 mb-1 rounded-t-xl bg-blue-600 border-2 border-white text-center font-broadcast font-black text-[11px] tracking-[0.25em] text-white uppercase">
+                            BLUE PATH (TOP TO BOTTOM)
+                        </div>
+
+                        <div id="display-hex-svg-wrapper" class="w-full">
+                            <!-- Student Honeycomb SVG rendered via JS -->
+                        </div>
+
+                        <!-- Bottom Goal Bar (BLUE Team Finish) -->
+                        <div id="bottom-goal-bar" class="w-3/4 py-1 mt-1 rounded-b-xl bg-blue-600 border-2 border-white text-center font-broadcast font-black text-[11px] tracking-[0.25em] text-white uppercase">
+                            BLUE PATH (TOP TO BOTTOM)
+                        </div>
+                    </div>
+
+                    <!-- Right Goal Rail (WHITE Team Finish / Gold Run Finish) -->
+                    <div id="right-goal-rail" class="hidden sm:flex flex-col items-center justify-center w-12 md:w-16 h-64 md:h-80 rounded-2xl bg-white border-4 border-slate-900 shadow-[0_0_25px_rgba(255,255,255,0.4)] text-slate-950 font-broadcast font-black text-xs tracking-widest [writing-mode:vertical-rl]">
+                        WHITE GOAL
+                    </div>
+                </div>
+
+                <!-- Path Victory Celebration Banner -->
+                <div id="display-path-win-banner" class="hidden mt-3 px-8 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-broadcast font-black text-xl md:text-3xl tracking-[0.15em] uppercase animate-gold-win">
+                    🏆 PATH CONNECTED! ROUND WINNER! 🏆
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Scoreboard Footer -->
+        <footer class="z-20 max-w-[1650px] w-full mx-auto pt-2">
+            <!-- Head-to-Head Dual Team Scoreboard -->
+            <div id="display-h2h-footer" class="grid grid-cols-2 gap-4 md:gap-8 max-w-4xl mx-auto">
+                <div id="display-white-podium" class="rounded-2xl px-5 py-2.5 bg-white border-4 border-slate-900 text-slate-950 flex items-center justify-between shadow-lg transition-all">
+                    <div>
+                        <div id="display-white-status-label" class="text-[10px] font-broadcast font-black uppercase tracking-widest text-slate-600">LEFT ↔ RIGHT</div>
+                        <div id="display-white-name" class="font-broadcast font-black text-base md:text-xl truncate">White Team</div>
+                    </div>
+                    <div id="display-white-wins" class="font-led font-bold text-3xl md:text-5xl text-slate-950">0</div>
+                </div>
+
+                <div id="display-blue-podium" class="rounded-2xl px-5 py-2.5 bg-blue-700 border-4 border-white text-white flex items-center justify-between shadow-lg transition-all">
+                    <div>
+                        <div id="display-blue-status-label" class="text-[10px] font-broadcast font-black uppercase tracking-widest text-cyan-200">TOP ↕ BOTTOM</div>
+                        <div id="display-blue-name" class="font-broadcast font-black text-base md:text-xl truncate">Blue Team</div>
+                    </div>
+                    <div id="display-blue-wins" class="font-led font-bold text-3xl md:text-5xl text-amber-300">0</div>
+                </div>
+            </div>
+
+            <!-- Gold Run 60-Second Clock Footer -->
+            <div id="display-gold-run-footer" class="hidden max-w-xl mx-auto rounded-2xl px-6 py-2.5 bg-slate-950/90 border-4 border-amber-400 flex items-center justify-between shadow-[0_0_30px_rgba(250,204,21,0.4)]">
+                <div>
+                    <div class="text-[10px] font-broadcast font-black uppercase tracking-widest text-amber-300">GOLD RUN FINALE</div>
+                    <div id="display-gr-status-label" class="font-broadcast font-black text-base md:text-xl text-white">CONNECT LEFT TO RIGHT IN 60s!</div>
+                </div>
+                <div id="display-gr-timer" class="font-led font-bold text-4xl md:text-5xl text-amber-400">60s</div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: STUDENT MOBILE PHONE BUZZER (#buzzer?room=XXXX)               -->
+    <!-- ===================================================================== -->
+    <div id="buzzer-view" class="hidden min-h-screen w-full blockbusters-stage text-white flex flex-col justify-between p-5 select-none">
+        <header class="flex items-center justify-between border-b border-blue-500/30 pb-3">
+            <div>
+                <div class="font-broadcast font-black text-xl text-amber-300 tracking-wider">BLOCKBUSTERS</div>
+                <div class="text-[11px] text-cyan-300 font-bold uppercase tracking-widest">Classroom Phone Buzzer</div>
+            </div>
+            <span id="phone-conn-badge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold">
+                Connecting...
+            </span>
+        </header>
+
+        <main class="flex-1 flex flex-col items-center justify-center my-6 max-w-md w-full mx-auto space-y-6">
+            <!-- Step 1: White vs. Blue Team Selector -->
+            <div class="w-full bg-slate-950/90 border-2 border-blue-500/60 rounded-2xl p-4 space-y-3">
+                <label class="block text-xs font-broadcast font-black uppercase tracking-wider text-cyan-300">1. Choose Your Team</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="phone-pick-white-btn" onclick="handlePhoneTeamChange('WHITE')"
+                        class="py-3 px-3 rounded-xl bg-white text-slate-950 border-4 border-amber-400 font-broadcast font-black text-sm shadow-lg transition cursor-pointer">
+                        ⬜ <span id="phone-white-label">White Team</span>
+                    </button>
+                    <button type="button" id="phone-pick-blue-btn" onclick="handlePhoneTeamChange('BLUE')"
+                        class="py-3 px-3 rounded-xl bg-blue-700 text-white border-4 border-transparent font-broadcast font-black text-sm shadow-lg transition cursor-pointer">
+                        🟦 <span id="phone-blue-label">Blue Team</span>
+                    </button>
+                </div>
+                <input type="text" id="phone-player-name" placeholder="Optional: Your Name" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+            </div>
+
+            <!-- Step 2: Giant Team-Colored Tactile Buzzer Button -->
+            <div class="w-full flex flex-col items-center">
+                <button id="phone-giant-buzzer-btn" type="button" onclick="sendMobileBuzz()" disabled
+                    class="w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-white via-slate-100 to-slate-300 text-slate-950 border-8 border-amber-400 shadow-[0_12px_45px_rgba(255,255,255,0.45)] active:scale-95 disabled:opacity-45 disabled:active:scale-100 flex flex-col items-center justify-center transition-all cursor-pointer touch-manipulation">
+                    <span id="phone-buzzer-icon" class="text-5xl mb-2">🔔</span>
+                    <span id="phone-buzzer-main-text" class="font-broadcast font-black text-3xl sm:text-4xl tracking-wider">BUZZ!</span>
+                    <span id="phone-buzzer-sub-text" class="text-xs font-bold uppercase tracking-widest opacity-80 mt-1">White Team • Tap First</span>
+                </button>
+            </div>
+        </main>
+
+        <footer class="flex items-center justify-between text-[11px] text-slate-400 border-t border-blue-500/20 pt-3">
+            <span>Room Code: <span id="phone-room-code-label" class="font-mono font-bold text-amber-300">----</span></span>
+            <button type="button" onclick="openJoinBuzzerPrompt()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold cursor-pointer">
+                Switch Room
+            </button>
+        </footer>
+    </div>
+
+    <!-- Student Manual Room Code Modal (For Wix / Non-Hash URLs) -->
+    <div id="student-join-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-cyan-400/70 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+            <h3 class="font-broadcast font-black text-lg text-white">🔔 Join Classroom Buzzer</h3>
+            <p class="text-xs text-slate-300">Enter the 4-character Room Code shown on your teacher's screen:</p>
+            <input type="text" id="manual-room-code-input" maxlength="4" placeholder="ABCD"
+                class="w-full bg-slate-950 border-2 border-amber-400 rounded-xl px-4 py-3 text-center font-mono font-black text-3xl uppercase tracking-widest text-amber-300 focus:outline-none">
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeJoinBuzzerPrompt()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" onclick="submitManualRoomCode()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-broadcast font-black text-xs uppercase cursor-pointer">
+                    Connect →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code & Mobile Buzzer Host Modal (Teacher Controller) -->
+    <div id="buzzer-host-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="font-broadcast font-black text-lg text-white">📱 Mobile Phone Buzzers</h3>
+                    <p class="text-xs text-slate-400">White & Blue team buzzers on students' phones—no app needed</p>
+                </div>
+                <button onclick="closeBuzzerModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Warning shown when opened locally via file:// -->
+            <div id="host-local-file-warning" class="hidden p-3 rounded-xl bg-amber-950/80 border border-amber-400/70 text-xs text-amber-100 space-y-2">
+                <div class="font-bold text-amber-300">⚠️ Local File Detected (<code>file://</code>)</div>
+                <p>Phones cannot scan a QR code pointing to a local file on your computer. Upload <code>blockbusters_esl.html</code> to a free host like <strong>app.netlify.com/drop</strong> or paste your live <code>https://</code> link below:</p>
+                <input type="url" id="host-custom-public-url" oninput="updateHostBuzzerModalUI()" placeholder="https://your-blockbusters-game.netlify.app" class="w-full bg-slate-950 border border-amber-400 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none">
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-5 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                <div id="buzzer-qr-container" class="bg-white p-3 rounded-xl shrink-0 flex items-center justify-center min-w-[168px] min-h-[168px]">
+                    <span class="text-xs text-slate-500 font-bold">Generating QR...</span>
+                </div>
+                <div class="space-y-2 text-center sm:text-left min-w-0 flex-1">
+                    <div class="flex items-center justify-center sm:justify-start gap-2">
+                        <span class="text-[11px] uppercase tracking-wider text-cyan-300 font-bold">Room Code</span>
+                        <span id="host-server-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">Connecting...</span>
+                    </div>
+                    <div id="host-room-code-display" class="font-mono font-black text-3xl text-amber-400 tracking-widest">----</div>
+                    <div class="text-xs text-slate-300">
+                        Connected Phones: <strong id="host-connected-count" class="text-emerald-400">0</strong>
+                    </div>
+                    <div class="text-[11px] text-slate-400 break-all" id="host-buzzer-url-display"></div>
+                    <label class="flex items-center justify-center sm:justify-start gap-1.5 text-[11px] text-cyan-300 pt-1 cursor-pointer">
+                        <input type="checkbox" id="host-wix-plain-url-chk" onchange="updateHostBuzzerModalUI()" class="accent-cyan-400">
+                        <span>Wix Mode (QR links to main page without #hash)</span>
+                    </label>
+                    <button type="button" onclick="openTestBuzzerTab()" class="mt-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer">
+                        ↗ Test Buzzer on This Computer
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button onclick="clearMobileBuzzers()" class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer">
+                    ↺ Reset / Unlock Buzzers
+                </button>
+                <button onclick="closeBuzzerModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Non-Blocking Confirmation Modal -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="modal-title" class="font-broadcast font-bold text-lg text-white mb-2">Confirm Action</h3>
+            <p id="modal-message" class="text-sm text-slate-300 mb-6">Are you sure?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeCustomModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+                <button id="modal-confirm-btn" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 border border-amber-400/60 text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5">
+        <span class="text-amber-400 text-base">★</span>
+        <span id="toast-message">Notification</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. WEB AUDIO API SYNTHESIZER (Authentic British Blockbusters SFX)
+        // =========================================================================
+        class BlockbustersAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.isIntroPlaying = false;
+                this.introLoopTimer = null;
+                this.introNodes = [];
+                this.customAudioEl = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // Classic Blockbusters Hexagon Claim Chime
+            playHexClaim() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                [523.25, 783.99].forEach((f, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + i * 0.06;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.22, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.45);
+                });
+            }
+
+            // Hand-Buzzer Sound Effect
+            playBuzzer() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                [146.83, 155.56].forEach(f => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(f, now);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                });
+            }
+
+            // Crisp Game Show Mobile Phone Buzzer Tone
+            playStudentBuzz() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                [440, 554.37, 659.25].forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    const t = now + idx * 0.04;
+                    osc.frequency.setValueAtTime(f, t);
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1800, t);
+
+                    gain.gain.setValueAtTime(0.22, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.4);
+                });
+            }
+
+            // Gold Run 60-Second Clock Tick
+            playClockTick(secondsLeft) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(secondsLeft <= 10 ? 960 : 660, now);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            }
+
+            // Iconic Funky 80s Synth Blockbusters Theme (Plays once or loops seamlessly)
+            playIntroTheme(shouldLoop = true) {
+                if (!this.enabled) return;
+                this.stopIntroTheme();
+                this.isIntroPlaying = true;
+
+                if (gameState.customMusicDataUrl) {
+                    this.customAudioEl = new Audio(gameState.customMusicDataUrl);
+                    this.customAudioEl.loop = shouldLoop;
+                    this.customAudioEl.volume = 0.85;
+                    if (!shouldLoop) {
+                        this.customAudioEl.onended = () => {
+                            this.isIntroPlaying = false;
+                        };
+                    }
+                    this.customAudioEl.play().catch(err => {
+                        console.warn('Custom audio playback blocked until user clicks Student Display:', err);
+                    });
+                    return;
+                }
+
+                this.init();
+                if (!this.ctx) return;
+                this.introNodes = [];
+
+                const scheduleCycle = () => {
+                    if (!this.isIntroPlaying || !this.enabled || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const loopDuration = 6.4;
+
+                    // Punchy 80s ITV Blockbusters Synth Riff
+                    const riff = [
+                        { f: 293.66, t: 0.00, d: 0.16 }, // D4
+                        { f: 293.66, t: 0.20, d: 0.16 },
+                        { f: 440.00, t: 0.40, d: 0.22 }, // A4
+                        { f: 392.00, t: 0.65, d: 0.22 }, // G4
+                        { f: 349.23, t: 0.90, d: 0.22 }, // F4
+                        { f: 329.63, t: 1.15, d: 0.22 }, // E4
+                        { f: 293.66, t: 1.40, d: 0.45 }, // D4
+                        { f: 261.63, t: 2.00, d: 0.20 }, // C4
+                        { f: 293.66, t: 2.25, d: 0.45 }, // D4
+                        { f: 587.33, t: 2.85, d: 0.25 }, // D5
+                        { f: 523.25, t: 3.15, d: 0.22 }, // C5
+                        { f: 440.00, t: 3.40, d: 0.22 }, // A4
+                        { f: 392.00, t: 3.65, d: 0.22 }, // G4
+                        { f: 440.00, t: 3.90, d: 0.55 }, // A4
+                        { f: 523.25, t: 4.65, d: 0.25 }, // C5
+                        { f: 587.33, t: 4.95, d: 1.25 }  // D5
+                    ];
+
+                    riff.forEach(n => {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(n.f, now + n.t);
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(1400, now + n.t);
+
+                        g.gain.setValueAtTime(0.001, now + n.t);
+                        g.gain.linearRampToValueAtTime(0.18, now + n.t + 0.02);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+
+                        osc.connect(filter);
+                        filter.connect(g);
+                        g.connect(this.ctx.destination);
+                        osc.start(now + n.t);
+                        osc.stop(now + n.t + n.d + 0.04);
+                        this.introNodes.push(osc);
+                    });
+
+                    if (shouldLoop) {
+                        this.introLoopTimer = setTimeout(scheduleCycle, loopDuration * 1000);
+                    } else {
+                        this.introLoopTimer = setTimeout(() => {
+                            this.isIntroPlaying = false;
+                        }, loopDuration * 1000);
+                    }
+                };
+
+                scheduleCycle();
+            }
+
+            stopIntroTheme() {
+                this.isIntroPlaying = false;
+                if (this.customAudioEl) {
+                    try {
+                        this.customAudioEl.pause();
+                        this.customAudioEl.currentTime = 0;
+                    } catch (e) {}
+                    this.customAudioEl = null;
+                }
+                if (this.introLoopTimer) {
+                    clearTimeout(this.introLoopTimer);
+                    this.introLoopTimer = null;
+                }
+                if (this.introNodes && this.introNodes.length) {
+                    this.introNodes.forEach(node => { try { node.stop(); } catch (e) {} });
+                    this.introNodes = [];
+                }
+            }
+        }
+
+        const soundFX = new BlockbustersAudioEngine();
+
+        // =========================================================================
+        // 2. HONEYCOMB GEOMETRY & PATH-CHECKING ENGINE (5 Columns × 4 Rows = 20 Hexes)
+        // =========================================================================
+        // Grid layout: col 0..4, row 0..3. Odd columns (1, 3) are offset downward by half a hex height.
+        function getHexGridCoords(col, row) {
+            const R = 54; // Hexagon radius
+            const horizSpacing = R * 1.54;
+            const vertSpacing = R * 1.76;
+            const cx = 68 + col * horizSpacing;
+            const cy = 62 + row * vertSpacing + (col % 2 === 1 ? vertSpacing * 0.5 : 0);
+            return { cx, cy, R };
+        }
+
+        function getHexPointsString(cx, cy, R) {
+            const pts = [];
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 180) * (60 * i);
+                const x = (cx + R * Math.cos(angle)).toFixed(1);
+                const y = (cy + R * Math.sin(angle)).toFixed(1);
+                pts.push(`${x},${y}`);
+            }
+            return pts.join(' ');
+        }
+
+        // Returns adjacent hexagon indices in our offset honeycomb grid
+        function getHexNeighbors(idx) {
+            const col = idx % 5;
+            const row = Math.floor(idx / 5);
+            const neighbors = [];
+
+            const addIfValid = (c, r) => {
+                if (c >= 0 && c < 5 && r >= 0 && r < 4) {
+                    neighbors.push(r * 5 + c);
+                }
+            };
+
+            // Vertical neighbors
+            addIfValid(col, row - 1);
+            addIfValid(col, row + 1);
+
+            // Diagonal neighbors depend on whether column is even or odd
+            if (col % 2 === 0) {
+                addIfValid(col - 1, row - 1);
+                addIfValid(col - 1, row);
+                addIfValid(col + 1, row - 1);
+                addIfValid(col + 1, row);
+            } else {
+                addIfValid(col - 1, row);
+                addIfValid(col - 1, row + 1);
+                addIfValid(col + 1, row);
+                addIfValid(col + 1, row + 1);
+            }
+            return neighbors;
+        }
+
+        // BFS check: Has a team built a continuous bridge across the honeycomb?
+        function checkWinningPath(hexes, targetOwner, direction) {
+            // direction: 'HORIZONTAL' (col 0 -> col 4) or 'VERTICAL' (row 0 -> row 3)
+            const visited = new Set();
+            const queue = [];
+
+            hexes.forEach((h, idx) => {
+                if (h.owner !== targetOwner) return;
+                const col = idx % 5;
+                const row = Math.floor(idx / 5);
+                if ((direction === 'HORIZONTAL' && col === 0) || (direction === 'VERTICAL' && row === 0)) {
+                    visited.add(idx);
+                    queue.push(idx);
+                }
+            });
+
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                const col = curr % 5;
+                const row = Math.floor(curr / 5);
+
+                if ((direction === 'HORIZONTAL' && col === 4) || (direction === 'VERTICAL' && row === 3)) {
+                    return true;
+                }
+
+                for (const nb of getHexNeighbors(curr)) {
+                    if (!visited.has(nb) && hexes[nb].owner === targetOwner) {
+                        visited.add(nb);
+                        queue.push(nb);
+                    }
+                }
+            }
+            return false;
+        }
+
+        // =========================================================================
+        // 3. DEFAULT ESL SAMPLE BOARDS (Head-to-Head + Gold Run)
+        // =========================================================================
+        const SAMPLE_BOARD_1_HEXES = [
+            { letters: 'PH', clue: "What 'PH' is a verb meaning to call someone by telephone?", answer: 'Phone', owner: 'NONE' },
+            { letters: 'BR', clue: "What 'BR' is the meal you eat in the morning?", answer: 'Breakfast', owner: 'NONE' },
+            { letters: 'KN', clue: "What 'KN' is a sharp tool with a silent 'K' used for cutting?", answer: 'Knife', owner: 'NONE' },
+            { letters: 'ST', clue: "What 'ST' is a place where you wait for a train or bus?", answer: 'Station', owner: 'NONE' },
+            { letters: 'CH', clue: "What 'CH' is a piece of furniture you sit on?", answer: 'Chair', owner: 'NONE' },
+
+            { letters: 'WR', clue: "What 'WR' means the opposite of 'right' or 'correct'?", answer: 'Wrong', owner: 'NONE' },
+            { letters: 'FL', clue: "What 'FL' is the past tense of the verb 'to fly'?", answer: 'Flew', owner: 'NONE' },
+            { letters: 'UN', clue: "What 'UN' is the brother of your mother or father?", answer: 'Uncle', owner: 'NONE' },
+            { letters: 'TH', clue: "What 'TH' is the day of the week after Wednesday?", answer: 'Thursday', owner: 'NONE' },
+            { letters: 'GR', clue: "What 'GR' is the colour of grass and leaves?", answer: 'Green', owner: 'NONE' },
+
+            { letters: 'SH', clue: "What 'SH' is a place where you go to buy clothes or food?", answer: 'Shop', owner: 'NONE' },
+            { letters: 'PL', clue: "What 'PL' is a polite word you say when asking for something?", answer: 'Please', owner: 'NONE' },
+            { letters: 'DR', clue: "What 'DR' is the person who treats you when you are sick?", answer: 'Doctor', owner: 'NONE' },
+            { letters: 'CL', clue: "What 'CL' is an object on the wall that tells you the time?", answer: 'Clock', owner: 'NONE' },
+            { letters: 'TR', clue: "What 'TR' means to go from one place or country to another?", answer: 'Travel', owner: 'NONE' },
+
+            { letters: 'SL', clue: "What 'SL' is what you do in bed at night?", answer: 'Sleep', owner: 'NONE' },
+            { letters: 'FR', clue: "What 'FR' is a person you know well and like a lot?", answer: 'Friend', owner: 'NONE' },
+            { letters: 'SW', clue: "What 'SW' is a sport you do in a pool or the sea?", answer: 'Swimming', owner: 'NONE' },
+            { letters: 'QU', clue: "What 'QU' is what you ask when you want an answer?", answer: 'Question', owner: 'NONE' },
+            { letters: 'WH', clue: "What 'WH' is a question word asking about a location?", answer: 'Where', owner: 'NONE' }
+        ];
+
+        const SAMPLE_GOLD_RUN_HEXES = [
+            { letters: 'AP', clue: "What 'AP' is a formal request for a job or university place?", answer: 'Application', owner: 'NONE' },
+            { letters: 'CO', clue: "What 'CO' is a person who works with you in the same office?", answer: 'Colleague', owner: 'NONE' },
+            { letters: 'EX', clue: "What 'EX' means completely tired out or worn out?", answer: 'Exhausted', owner: 'NONE' },
+            { letters: 'FO', clue: "What 'FO' is a period of two weeks (fourteen days)?", answer: 'Fortnight', owner: 'NONE' },
+            { letters: 'GE', clue: "What 'GE' describes someone who happily gives time or money?", answer: 'Generous', owner: 'NONE' },
+
+            { letters: 'HE', clue: "What 'HE' means to pause before doing something because you are unsure?", answer: 'Hesitate', owner: 'NONE' },
+            { letters: 'IN', clue: "What 'IN' means to make someone feel excited to create or do something?", answer: 'Inspire', owner: 'NONE' },
+            { letters: 'JO', clue: "What 'JO' is a trip from one place to another?", answer: 'Journey', owner: 'NONE' },
+            { letters: 'KN', clue: "What 'KN' is information and understanding you gain from studying?", answer: 'Knowledge', owner: 'NONE' },
+            { letters: 'LU', clue: "What 'LU' is the bags and suitcases you take when travelling?", answer: 'Luggage', owner: 'NONE' },
+
+            { letters: 'NE', clue: "What 'NE' is someone who lives next door to you?", answer: 'Neighbour', owner: 'NONE' },
+            { letters: 'OP', clue: "What 'OP' is a chance to do something good?", answer: 'Opportunity', owner: 'NONE' },
+            { letters: 'PO', clue: "What 'PO' means to delay an event to a later time ('put off')?", answer: 'Postpone', owner: 'NONE' },
+            { letters: 'RE', clue: "What 'RE' is a piece of paper proving you paid for something?", answer: 'Receipt', owner: 'NONE' },
+            { letters: 'SC', clue: "What 'SC' is a timetable of planned events or classes?", answer: 'Schedule', owner: 'NONE' },
+
+            { letters: 'TE', clue: "What 'TE' means lasting only for a limited time, not permanent?", answer: 'Temporary', owner: 'NONE' },
+            { letters: 'UN', clue: "What 'UN' means 'if not' in conditional sentences?", answer: 'Unless', owner: 'NONE' },
+            { letters: 'VO', clue: "What 'VO' is all the words known and used by a person?", answer: 'Vocabulary', owner: 'NONE' },
+            { letters: 'WI', clue: "What 'WI' is a person who sees a crime or accident happen?", answer: 'Witness', owner: 'NONE' },
+            { letters: 'YE', clue: "What 'YE' is the day before today?", answer: 'Yesterday', owner: 'NONE' }
+        ];
+
+        const DEFAULT_GAME_STATE = {
+            currentBoardIndex: 0,
+            selectedHexIndex: 0,
+            stageMode: 'TITLE_CARD', // Starts on Title Screen at the beginning of the game
+            showClueOnScreen: false,
+            customMusicDataUrl: null,
+            customMusicName: '',
+            whiteTeamName: 'White Team',
+            blueTeamName: 'Blue Team',
+            whiteWins: 0,
+            blueWins: 0,
+            buzzedInSide: null,      // 'WHITE' | 'BLUE' | 'GOLD' | null
+            buzzedInPlayerName: '',
+            buzzerLocked: false,
+            goldRunSeconds: 60,
+            goldRunRunning: false,
+            boards: [
+                {
+                    id: 'board-1',
+                    type: 'HEAD_TO_HEAD',
+                    title: 'Round 1: Everyday English Consonant Blends',
+                    hexes: JSON.parse(JSON.stringify(SAMPLE_BOARD_1_HEXES))
+                },
+                {
+                    id: 'board-2',
+                    type: 'GOLD_RUN',
+                    title: 'Final Gold Run: Intermediate ESL Vocabulary',
+                    hexes: JSON.parse(JSON.stringify(SAMPLE_GOLD_RUN_HEXES))
+                }
+            ]
+        };
+
+        let gameState = loadStateFromStorage();
+        let isDisplayMode = window.location.hash.startsWith('#display');
+        let isBuzzerMode = window.location.hash.startsWith('#buzzer');
+        let grTimerInterval = null;
+        let studentPopupWindow = null;
+        let hostPeer = null;
+        let hostRoomCode = '';
+        let hostConnections = [];
+        let hostReconnectTimer = null;
+        let studentPeer = null;
+        let studentConn = null;
+        let selectedPhoneSide = 'WHITE';
+        let latestPhoneSyncData = null;
+
+        // =========================================================================
+        // 4. DUAL-SCREEN SYNC ENGINE
+        // =========================================================================
+        const CHANNEL_NAME = 'blockbusters_esl_sync_v1';
+        const STORAGE_KEY = 'blockbusters_esl_state_v1';
+        const EVENT_KEY = 'blockbusters_esl_event_v1';
+
+        const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_GAME_STATE));
+        }
+
+        function saveAndBroadcastState(customAction = null) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+            } catch (e) {}
+
+            const payload = {
+                type: 'BLOCKBUSTERS_SYNC',
+                state: gameState,
+                action: customAction,
+                ts: Date.now()
+            };
+
+            if (bc) {
+                try { bc.postMessage(payload); } catch (e) {}
+            }
+            if (studentPopupWindow && !studentPopupWindow.closed) {
+                try { studentPopupWindow.postMessage(payload, '*'); } catch (e) {}
+            }
+            if (window.opener && !window.opener.closed) {
+                try { window.opener.postMessage(payload, '*'); } catch (e) {}
+            }
+            try {
+                localStorage.setItem(EVENT_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function handleIncomingSync(payload) {
+            if (!payload || !payload.state) return;
+            gameState = payload.state;
+
+            if (isDisplayMode) {
+                renderStudentDisplay();
+                if (payload.action) executeDisplayAction(payload.action);
+            } else if (!isBuzzerMode) {
+                renderTeacherPanel();
+                broadcastStateToPhones();
+            }
+        }
+
+        if (bc) bc.onmessage = (e) => handleIncomingSync(e.data);
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'BLOCKBUSTERS_SYNC') {
+                handleIncomingSync(e.data);
+            } else if (e.data && e.data.type === 'REQUEST_LATEST_STATE' && !isDisplayMode && !isBuzzerMode) {
+                saveAndBroadcastState();
+            }
+        });
+        window.addEventListener('storage', (e) => {
+            if (e.key === EVENT_KEY && e.newValue) {
+                try { handleIncomingSync(JSON.parse(e.newValue)); } catch (err) {}
+            }
+        });
+
+        // =========================================================================
+        // 5. INITIALIZATION & VIEW ROUTING
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            applyViewMode();
+            if (!isDisplayMode && !isBuzzerMode) {
+                initHostBuzzerServer();
+            } else if (isDisplayMode && window.opener && !window.opener.closed) {
+                try { window.opener.postMessage({ type: 'REQUEST_LATEST_STATE' }, '*'); } catch (e) {}
+            }
+        });
+        window.addEventListener('hashchange', () => {
+            isDisplayMode = window.location.hash.startsWith('#display');
+            isBuzzerMode = window.location.hash.startsWith('#buzzer');
+            applyViewMode();
+        });
+
+        function applyViewMode() {
+            const teacherEl = document.getElementById('teacher-view');
+            const displayEl = document.getElementById('display-view');
+            const buzzerEl = document.getElementById('buzzer-view');
+            if (isBuzzerMode) {
+                teacherEl.classList.add('hidden');
+                displayEl.classList.add('hidden');
+                buzzerEl.classList.remove('hidden');
+                document.title = 'BLOCKBUSTERS — Mobile Buzzer';
+                initStudentPhoneBuzzer();
+            } else if (isDisplayMode) {
+                teacherEl.classList.add('hidden');
+                buzzerEl.classList.add('hidden');
+                displayEl.classList.remove('hidden');
+                document.title = 'BLOCKBUSTERS — Student Display';
+                renderStudentDisplay();
+            } else {
+                displayEl.classList.add('hidden');
+                buzzerEl.classList.add('hidden');
+                teacherEl.classList.remove('hidden');
+                document.title = 'BLOCKBUSTERS — Teacher Controller';
+                renderTeacherPanel();
+            }
+        }
+
+        function openStudentWindow() {
+            const url = window.location.href.split('#')[0] + '#display';
+            const popup = window.open(url, 'BlockbustersStudentDisplay', 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no');
+            if (popup) {
+                studentPopupWindow = popup;
+                setTimeout(() => saveAndBroadcastState(), 450);
+                setTimeout(() => saveAndBroadcastState(), 1200);
+                showToast('Student Display launched! Drag to Monitor 2 and press F11.');
+                document.getElementById('sync-status-text').textContent = 'Dual-Screen Connected • Monitor 2 Active';
+            } else {
+                showToast('Popup blocked! Open a second tab and add #display to the URL.');
+            }
+        }
+
+        function switchToTeacherMode() {
+            window.location.hash = '';
+        }
+
+        // =========================================================================
+        // 6. TEACHER CONTROLLER RENDERING & HONEYCOMB ACTIONS
+        // =========================================================================
+        function renderTeacherPanel() {
+            renderBoardsList();
+            renderTeamsSection();
+            renderBoardEditor();
+            renderLiveHexControls();
+            updateCustomMusicUI();
+        }
+
+        function renderBoardsList() {
+            const container = document.getElementById('rounds-list-container');
+            container.innerHTML = '';
+
+            gameState.boards.forEach((board, idx) => {
+                const isActive = idx === gameState.currentBoardIndex;
+                const badge = board.type === 'GOLD_RUN'
+                    ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50">GOLD RUN</span>'
+                    : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-900 text-cyan-300">H2H</span>';
+
+                const div = document.createElement('div');
+                div.className = `p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+                    isActive ? 'bg-blue-950/60 border-amber-400' : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                }`;
+                div.onclick = () => selectBoard(idx);
+
+                div.innerHTML = `
+                    <div class="min-w-0 flex-1 flex items-center gap-1.5">
+                        <span class="text-[10px] font-black px-1.5 py-0.5 rounded ${isActive ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'}">B${idx + 1}</span>
+                        ${badge}
+                        <span class="text-xs font-bold text-white truncate">${escapeHTML(board.title)}</span>
+                    </div>
+                    <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                        ${gameState.boards.length > 1 ? `<button onclick="deleteBoard(${idx})" class="p-1 text-rose-400 hover:text-rose-300 cursor-pointer">✕</button>` : ''}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function selectBoard(idx) {
+            pauseGoldRunTimer(false);
+            gameState.currentBoardIndex = idx;
+            gameState.selectedHexIndex = 0;
+            gameState.buzzedInSide = null;
+            gameState.buzzedInPlayerName = '';
+            gameState.buzzerLocked = false;
+            gameState.stageMode = 'HONEYCOMB_BOARD';
+            saveAndBroadcastState();
+            broadcastStateToPhones();
+            renderTeacherPanel();
+        }
+
+        function addNewBoard() {
+            const num = gameState.boards.length + 1;
+            const defaultLetters = ['AL', 'BE', 'CA', 'DE', 'EL', 'FI', 'GO', 'HA', 'IN', 'JU', 'KI', 'LA', 'MO', 'NO', 'OP', 'PA', 'QU', 'RE', 'SO', 'TI'];
+            const hexes = defaultLetters.map(l => ({
+                letters: l,
+                clue: `What '${l}' is...`,
+                answer: '',
+                owner: 'NONE'
+            }));
+
+            gameState.boards.push({
+                id: 'board-' + Date.now(),
+                type: 'HEAD_TO_HEAD',
+                title: `Round ${num}: Custom Vocabulary Honeycomb`,
+                hexes
+            });
+            selectBoard(gameState.boards.length - 1);
+            showToast(`Added Board ${num}`);
+        }
+
+        function deleteBoard(idx) {
+            if (gameState.boards.length <= 1) return;
+            gameState.boards.splice(idx, 1);
+            if (gameState.currentBoardIndex >= gameState.boards.length) {
+                gameState.currentBoardIndex = gameState.boards.length - 1;
+            }
+            saveAndBroadcastState();
+            renderTeacherPanel();
+        }
+
+        function renderTeamsSection() {
+            document.getElementById('white-team-name').value = gameState.whiteTeamName;
+            document.getElementById('blue-team-name').value = gameState.blueTeamName;
+            document.getElementById('white-wins-display').textContent = gameState.whiteWins;
+            document.getElementById('blue-wins-display').textContent = gameState.blueWins;
+            document.getElementById('teacher-gr-timer').textContent = `${gameState.goldRunSeconds}s`;
+
+            const buzzBanner = document.getElementById('teacher-buzzer-banner');
+            const buzzNameEl = document.getElementById('teacher-buzzed-team-name');
+            const whiteCard = document.getElementById('teacher-white-team-card');
+            const blueCard = document.getElementById('teacher-blue-team-card');
+
+            if (buzzBanner && buzzNameEl) {
+                if (gameState.buzzedInSide) {
+                    buzzBanner.classList.remove('hidden');
+                    const teamLabel = gameState.buzzedInSide === 'BLUE' ? gameState.blueTeamName : gameState.whiteTeamName;
+                    const who = gameState.buzzedInPlayerName ? ` (${gameState.buzzedInPlayerName})` : '';
+                    buzzNameEl.textContent = `${teamLabel}${who}`;
+                } else {
+                    buzzBanner.classList.add('hidden');
+                }
+            }
+
+            if (whiteCard && blueCard) {
+                whiteCard.className = gameState.buzzedInSide === 'WHITE'
+                    ? 'p-3 rounded-xl bg-white/15 border-4 border-amber-400 shadow-[0_0_20px_rgba(255,255,255,0.45)] space-y-2 transition-all'
+                    : 'p-3 rounded-xl bg-slate-950 border-2 border-slate-200/80 space-y-2 transition-all';
+                blueCard.className = gameState.buzzedInSide === 'BLUE'
+                    ? 'p-3 rounded-xl bg-blue-950/90 border-4 border-amber-400 shadow-[0_0_20px_rgba(37,99,235,0.65)] space-y-2 transition-all'
+                    : 'p-3 rounded-xl bg-slate-950 border-2 border-blue-500 space-y-2 transition-all';
+            }
+        }
+
+        function updateTeamName(side, val) {
+            if (side === 'WHITE') gameState.whiteTeamName = val;
+            else gameState.blueTeamName = val;
+            saveAndBroadcastState();
+            broadcastStateToPhones();
+        }
+
+        function updateTeamName(side, val) {
+            if (side === 'WHITE') gameState.whiteTeamName = val;
+            else gameState.blueTeamName = val;
+            saveAndBroadcastState();
+        }
+
+        function adjustTeamWins(side, delta) {
+            if (side === 'WHITE') gameState.whiteWins = Math.max(0, gameState.whiteWins + delta);
+            else gameState.blueWins = Math.max(0, gameState.blueWins + delta);
+            saveAndBroadcastState();
+            renderTeamsSection();
+        }
+
+        function renderBoardEditor() {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            if (!board) return;
+
+            document.getElementById('edit-board-title').value = board.title;
+            document.getElementById('edit-board-type').value = board.type;
+
+            // Render Teacher Honeycomb SVG
+            const wrapper = document.getElementById('teacher-hex-svg-wrapper');
+            wrapper.innerHTML = buildHoneycombSVG(board, true);
+
+            // Populate Selected Hex Editor Fields
+            const hex = board.hexes[gameState.selectedHexIndex] || board.hexes[0];
+            document.getElementById('selected-hex-header').textContent = `Selected Hex #${gameState.selectedHexIndex + 1}`;
+            document.getElementById('edit-hex-letters').value = hex.letters;
+            document.getElementById('edit-hex-clue').value = hex.clue;
+            document.getElementById('edit-hex-answer').value = hex.answer;
+        }
+
+        function buildHoneycombSVG(board, isInteractiveTeacher) {
+            let svgContent = `<svg viewBox="0 0 470 480" class="w-full h-auto overflow-visible select-none">`;
+
+            board.hexes.forEach((hex, idx) => {
+                const col = idx % 5;
+                const row = Math.floor(idx / 5);
+                const { cx, cy, R } = getHexGridCoords(col, row);
+                const pts = getHexPointsString(cx, cy, R);
+                const isSelected = idx === gameState.selectedHexIndex;
+
+                let fill = '#facc15'; // Classic Blockbusters Yellow
+                let textFill = '#090d26';
+                let stroke = isSelected ? '#22d3ee' : '#090d26';
+                let strokeWidth = isSelected ? '6' : '4';
+
+                if (hex.owner === 'WHITE') {
+                    fill = '#ffffff';
+                    textFill = '#090d26';
+                } else if (hex.owner === 'BLUE') {
+                    fill = '#1d4ed8';
+                    textFill = '#ffffff';
+                } else if (hex.owner === 'GOLD') {
+                    fill = '#f59e0b';
+                    textFill = '#ffffff';
+                } else if (hex.owner === 'BLOCKED') {
+                    fill = '#1e293b';
+                    textFill = '#64748b';
+                }
+
+                const clickAttr = isInteractiveTeacher ? `onclick="selectHexagon(${idx})" style="cursor:pointer;"` : '';
+                const selectedClass = isSelected ? 'hex-selected' : '';
+
+                svgContent += `
+                    <g ${clickAttr} class="${selectedClass}">
+                        <polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" class="hex-poly" />
+                        <text x="${cx}" y="${cy + 11}" text-anchor="middle" fill="${textFill}"
+                            font-family="Montserrat, sans-serif" font-weight="900" font-size="${hex.letters.length > 2 ? '24' : '30'}">
+                            ${escapeHTML(hex.letters)}
+                        </text>
+                    </g>
+                `;
+            });
+
+            svgContent += `</svg>`;
+            return svgContent;
+        }
+
+        function selectHexagon(idx) {
+            gameState.selectedHexIndex = idx;
+            gameState.buzzedInSide = null;
+            gameState.buzzedInPlayerName = '';
+            gameState.buzzerLocked = false;
+            saveAndBroadcastState();
+            broadcastStateToPhones();
+            renderTeamsSection();
+            renderBoardEditor();
+            renderLiveHexControls();
+        }
+
+        function changeCurrentBoardType(newType) {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            if (!board) return;
+            board.type = newType;
+            saveAndBroadcastState();
+            broadcastStateToPhones();
+            renderTeacherPanel();
+        }
+
+        function updateCurrentBoardTitle(val) {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            if (!board) return;
+            board.title = val;
+            saveAndBroadcastState();
+            renderBoardsList();
+        }
+
+        function updateSelectedHexField(field, val) {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            const hex = board?.hexes?.[gameState.selectedHexIndex];
+            if (!hex) return;
+            hex[field] = val;
+            saveAndBroadcastState();
+            if (field === 'letters') {
+                renderBoardEditor();
+            }
+            renderLiveHexControls();
+        }
+
+        function resetAllHexesInBoard() {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            if (!board) return;
+            board.hexes.forEach(h => h.owner = 'NONE');
+            saveAndBroadcastState();
+            renderBoardEditor();
+            showToast('Reset all hexagons on this board!');
+        }
+
+        function renderLiveHexControls() {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            const hex = board?.hexes?.[gameState.selectedHexIndex];
+            if (!board || !hex) return;
+
+            document.getElementById('live-hex-badge').textContent = hex.letters || '?';
+            document.getElementById('live-clue-text').textContent = hex.clue || '(No clue entered)';
+            document.getElementById('live-answer-text').textContent = `Ans: ${hex.answer || '—'}`;
+
+            const isGR = board.type === 'GOLD_RUN';
+            document.getElementById('h2h-award-controls').classList.toggle('hidden', isGR);
+            document.getElementById('gold-run-award-controls').classList.toggle('hidden', !isGR);
+            document.getElementById('show-clue-on-screen-chk').checked = !!gameState.showClueOnScreen;
+        }
+
+        function setSelectedHexOwner(owner) {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            const hex = board?.hexes?.[gameState.selectedHexIndex];
+            if (!hex) return;
+
+            hex.owner = owner;
+            gameState.buzzedInSide = null;
+            gameState.buzzedInPlayerName = '';
+            gameState.buzzerLocked = false;
+            gameState.stageMode = 'HONEYCOMB_BOARD';
+
+            let action = { type: 'HEX_UPDATED' };
+            if (owner === 'BLOCKED') {
+                action = { type: 'BUZZER' };
+            } else if (owner !== 'NONE') {
+                action = { type: 'HEX_CLAIMED' };
+                // Check if this hex completed a winning path!
+                const wonWhite = board.type === 'HEAD_TO_HEAD' && owner === 'WHITE' && checkWinningPath(board.hexes, 'WHITE', 'HORIZONTAL');
+                const wonBlue = board.type === 'HEAD_TO_HEAD' && owner === 'BLUE' && checkWinningPath(board.hexes, 'BLUE', 'VERTICAL');
+                const wonGold = board.type === 'GOLD_RUN' && owner === 'GOLD' && checkWinningPath(board.hexes, 'GOLD', 'HORIZONTAL');
+
+                if (wonWhite || wonBlue || wonGold) {
+                    if (wonWhite) gameState.whiteWins++;
+                    if (wonBlue) gameState.blueWins++;
+                    if (wonGold) pauseGoldRunTimer(false);
+                    action = { type: 'PATH_VICTORY' };
+                    showToast('🏆 Path Connected! Board Winner!');
+                }
+            }
+
+            saveAndBroadcastState(action);
+            broadcastStateToPhones();
+            renderTeamsSection();
+            renderBoardEditor();
+        }
+
+        function toggleShowClueOnScreen(checked) {
+            gameState.showClueOnScreen = !!checked;
+            saveAndBroadcastState();
+        }
+
+        // =========================================================================
+        // 7. GOLD RUN 60-SECOND TIMER & INTRO MUSIC CONTROLS
+        // =========================================================================
+        function startGoldRunTimer() {
+            if (gameState.goldRunRunning) return;
+            if (gameState.goldRunSeconds <= 0) gameState.goldRunSeconds = 60;
+            gameState.goldRunRunning = true;
+            gameState.stageMode = 'HONEYCOMB_BOARD';
+            saveAndBroadcastState({ type: 'GR_TICK', seconds: gameState.goldRunSeconds, playTick: true });
+
+            grTimerInterval = setInterval(() => {
+                if (gameState.goldRunSeconds > 0) {
+                    gameState.goldRunSeconds--;
+                    const el = document.getElementById('teacher-gr-timer');
+                    if (el) el.textContent = `${gameState.goldRunSeconds}s`;
+
+                    if (gameState.goldRunSeconds === 0) {
+                        pauseGoldRunTimer(false);
+                        saveAndBroadcastState({ type: 'BUZZER' });
+                    } else {
+                        saveAndBroadcastState({ type: 'GR_TICK', seconds: gameState.goldRunSeconds, playTick: true });
+                    }
+                }
+            }, 1000);
+        }
+
+        function pauseGoldRunTimer(broadcast = true) {
+            gameState.goldRunRunning = false;
+            if (grTimerInterval) {
+                clearInterval(grTimerInterval);
+                grTimerInterval = null;
+            }
+            if (broadcast) saveAndBroadcastState();
+        }
+
+        function resetGoldRunTimer() {
+            pauseGoldRunTimer(false);
+            gameState.goldRunSeconds = 60;
+            const el = document.getElementById('teacher-gr-timer');
+            if (el) el.textContent = '60s';
+            saveAndBroadcastState();
+        }
+
+        function setStudentStageMode(mode) {
+            gameState.stageMode = mode;
+            if (mode !== 'TITLE_CARD') {
+                soundFX.stopIntroTheme();
+            }
+            saveAndBroadcastState({ type: 'STAGE_MODE_CHANGED', mode });
+        }
+
+        function triggerIntroAudio(mode) {
+            if (mode === 'ONCE') {
+                gameState.stageMode = 'TITLE_CARD';
+                saveAndBroadcastState({ type: 'PLAY_INTRO', loop: false });
+                showToast('Playing Blockbusters Title Music once on Student Display!');
+            } else if (mode === 'LOOP') {
+                gameState.stageMode = 'TITLE_CARD';
+                saveAndBroadcastState({ type: 'PLAY_INTRO', loop: true });
+                showToast('Looping Blockbusters Title Music on Student Display!');
+            } else {
+                soundFX.stopIntroTheme();
+                saveAndBroadcastState({ type: 'STOP_INTRO' });
+                showToast('Stopped Title Music.');
+            }
+        }
+
+        function handleCustomMusicUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (file.size > 4 * 1024 * 1024) {
+                showToast('Please choose an audio file under 4 MB for reliable dual-screen sync.');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                gameState.customMusicDataUrl = e.target.result;
+                gameState.customMusicName = file.name;
+                saveAndBroadcastState();
+                updateCustomMusicUI();
+                showToast(`Loaded custom theme: ${file.name}`);
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearCustomMusic() {
+            soundFX.stopIntroTheme();
+            gameState.customMusicDataUrl = null;
+            gameState.customMusicName = '';
+            saveAndBroadcastState({ type: 'STOP_INTRO' });
+            updateCustomMusicUI();
+            showToast('Reverted to built-in synth theme.');
+        }
+
+        function updateCustomMusicUI() {
+            const statusEl = document.getElementById('custom-music-status');
+            const clearBtn = document.getElementById('clear-custom-music-btn');
+            if (!statusEl || !clearBtn) return;
+            if (gameState.customMusicName) {
+                statusEl.textContent = `Custom: ${gameState.customMusicName}`;
+                statusEl.className = 'text-[10px] text-emerald-400 font-semibold truncate';
+                clearBtn.classList.remove('hidden');
+            } else {
+                statusEl.textContent = 'Using built-in synth theme';
+                statusEl.className = 'text-[10px] text-slate-400 truncate';
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        function broadcastSfx(sfx) {
+            saveAndBroadcastState({ type: sfx === 'FANFARE' ? 'PATH_VICTORY' : 'BUZZER' });
+        }
+
+        // =========================================================================
+        // 8. STUDENT PUBLIC DISPLAY RENDERING
+        // =========================================================================
+        function executeDisplayAction(action) {
+            if (!action) return;
+            if (action.type === 'PLAY_INTRO') {
+                soundFX.playIntroTheme(action.loop !== false);
+            } else if (action.type === 'STOP_INTRO') {
+                soundFX.stopIntroTheme();
+            } else if (action.type === 'STAGE_MODE_CHANGED') {
+                if (action.mode !== 'TITLE_CARD') soundFX.stopIntroTheme();
+            } else if (action.type === 'HEX_CLAIMED') {
+                soundFX.stopIntroTheme();
+                soundFX.playHexClaim();
+            } else if (action.type === 'STUDENT_BUZZ') {
+                soundFX.playStudentBuzz();
+            } else if (action.type === 'BUZZER') {
+                soundFX.playBuzzer();
+            } else if (action.type === 'PATH_VICTORY') {
+                soundFX.playVictoryFanfare();
+            } else if (action.type === 'GR_TICK' && action.playTick) {
+                soundFX.playClockTick(action.seconds);
+            }
+        }
+
+        function renderStudentDisplay() {
+            const board = gameState.boards[gameState.currentBoardIndex] || gameState.boards[0];
+            const isGR = board && board.type === 'GOLD_RUN';
+
+            const badge = document.getElementById('display-board-badge');
+            if (badge && board) {
+                badge.textContent = isGR ? 'GOLD RUN FINALE' : `BOARD ${gameState.currentBoardIndex + 1} • HEAD-TO-HEAD`;
+            }
+
+            const titleCard = document.getElementById('stage-title-card');
+            const hcBoard = document.getElementById('stage-honeycomb-board');
+
+            titleCard.classList.add('hidden');
+            hcBoard.classList.add('hidden');
+
+            if (gameState.stageMode === 'TITLE_CARD') {
+                titleCard.classList.remove('hidden');
+            } else {
+                hcBoard.classList.remove('hidden');
+                renderHoneycombStage(board, isGR);
+            }
+
+            // Footer Mode (H2H Teams vs Gold Run Clock)
+            document.getElementById('display-h2h-footer').classList.toggle('hidden', isGR);
+            document.getElementById('display-gold-run-footer').classList.toggle('hidden', !isGR);
+
+            const whitePodium = document.getElementById('display-white-podium');
+            const bluePodium = document.getElementById('display-blue-podium');
+            const whiteLabel = document.getElementById('display-white-status-label');
+            const blueLabel = document.getElementById('display-blue-status-label');
+            const grFooter = document.getElementById('display-gold-run-footer');
+            const grLabel = document.getElementById('display-gr-status-label');
+
+            const isWhiteBuzzed = gameState.buzzedInSide === 'WHITE';
+            const isBlueBuzzed = gameState.buzzedInSide === 'BLUE';
+            const playerSuffix = gameState.buzzedInPlayerName ? ` • ${gameState.buzzedInPlayerName.toUpperCase()}` : '!';
+
+            if (whitePodium && whiteLabel) {
+                whitePodium.className = isWhiteBuzzed
+                    ? 'rounded-2xl px-5 py-2.5 bg-white border-4 border-amber-400 text-slate-950 flex items-center justify-between shadow-[0_0_42px_rgba(255,255,255,0.95)] scale-[1.06] animate-pulse transition-all'
+                    : 'rounded-2xl px-5 py-2.5 bg-white border-4 border-slate-900 text-slate-950 flex items-center justify-between shadow-lg transition-all';
+                whiteLabel.textContent = isWhiteBuzzed ? `🔔 BUZZED IN${playerSuffix}` : 'LEFT ↔ RIGHT';
+                whiteLabel.className = isWhiteBuzzed
+                    ? 'text-[10px] font-broadcast font-black uppercase tracking-widest text-rose-600'
+                    : 'text-[10px] font-broadcast font-black uppercase tracking-widest text-slate-600';
+            }
+
+            if (bluePodium && blueLabel) {
+                bluePodium.className = isBlueBuzzed
+                    ? 'rounded-2xl px-5 py-2.5 bg-blue-600 border-4 border-amber-300 text-white flex items-center justify-between shadow-[0_0_42px_rgba(56,189,248,0.95)] scale-[1.06] animate-pulse transition-all'
+                    : 'rounded-2xl px-5 py-2.5 bg-blue-700 border-4 border-white text-white flex items-center justify-between shadow-lg transition-all';
+                blueLabel.textContent = isBlueBuzzed ? `🔔 BUZZED IN${playerSuffix}` : 'TOP ↕ BOTTOM';
+                blueLabel.className = isBlueBuzzed
+                    ? 'text-[10px] font-broadcast font-black uppercase tracking-widest text-yellow-200'
+                    : 'text-[10px] font-broadcast font-black uppercase tracking-widest text-cyan-200';
+            }
+
+            if (isGR && grFooter && grLabel) {
+                if (gameState.buzzedInSide) {
+                    grFooter.className = 'max-w-xl mx-auto rounded-2xl px-6 py-2.5 bg-amber-400 border-4 border-white text-slate-950 flex items-center justify-between shadow-[0_0_38px_rgba(250,204,21,0.95)] animate-pulse';
+                    grLabel.textContent = `🔔 BUZZED IN${playerSuffix}`;
+                    grLabel.className = 'font-broadcast font-black text-base md:text-xl text-slate-950';
+                } else {
+                    grFooter.className = 'max-w-xl mx-auto rounded-2xl px-6 py-2.5 bg-slate-950/90 border-4 border-amber-400 flex items-center justify-between shadow-[0_0_30px_rgba(250,204,21,0.4)]';
+                    grLabel.textContent = 'CONNECT LEFT TO RIGHT IN 60s!';
+                    grLabel.className = 'font-broadcast font-black text-base md:text-xl text-white';
+                }
+            }
+
+            document.getElementById('display-white-name').textContent = gameState.whiteTeamName;
+            document.getElementById('display-blue-name').textContent = gameState.blueTeamName;
+            document.getElementById('display-white-wins').textContent = gameState.whiteWins;
+            document.getElementById('display-blue-wins').textContent = gameState.blueWins;
+            document.getElementById('display-gr-timer').textContent = `${gameState.goldRunSeconds}s`;
+        }
+
+        function renderHoneycombStage(board, isGR) {
+            if (!board) return;
+            document.getElementById('display-board-title').textContent = board.title;
+
+            // Optional Clue Banner
+            const clueBanner = document.getElementById('display-active-clue-banner');
+            const activeHex = board.hexes[gameState.selectedHexIndex] || board.hexes[0];
+            if (gameState.showClueOnScreen && activeHex && activeHex.clue) {
+                clueBanner.classList.remove('hidden');
+                clueBanner.textContent = activeHex.clue;
+            } else {
+                clueBanner.classList.add('hidden');
+            }
+
+            // Toggle Blue Top/Bottom Goal Bars for Head-to-Head vs Gold Run
+            document.getElementById('top-goal-bar').classList.toggle('hidden', isGR);
+            document.getElementById('bottom-goal-bar').classList.toggle('hidden', isGR);
+
+            const leftRail = document.getElementById('left-goal-rail');
+            const rightRail = document.getElementById('right-goal-rail');
+            if (isGR) {
+                leftRail.className = 'hidden sm:flex flex-col items-center justify-center w-12 md:w-16 h-64 md:h-80 rounded-2xl bg-amber-400 border-4 border-white shadow-[0_0_25px_rgba(250,204,21,0.5)] text-slate-950 font-broadcast font-black text-xs tracking-widest [writing-mode:vertical-rl] rotate-180';
+                leftRail.textContent = 'GOLD START';
+                rightRail.className = 'hidden sm:flex flex-col items-center justify-center w-12 md:w-16 h-64 md:h-80 rounded-2xl bg-amber-400 border-4 border-white shadow-[0_0_25px_rgba(250,204,21,0.5)] text-slate-950 font-broadcast font-black text-xs tracking-widest [writing-mode:vertical-rl]';
+                rightRail.textContent = 'GOLD FINISH';
+            } else {
+                leftRail.className = 'hidden sm:flex flex-col items-center justify-center w-12 md:w-16 h-64 md:h-80 rounded-2xl bg-white border-4 border-slate-900 shadow-[0_0_25px_rgba(255,255,255,0.4)] text-slate-950 font-broadcast font-black text-xs tracking-widest [writing-mode:vertical-rl] rotate-180';
+                leftRail.textContent = 'WHITE GOAL';
+                rightRail.className = 'hidden sm:flex flex-col items-center justify-center w-12 md:w-16 h-64 md:h-80 rounded-2xl bg-white border-4 border-slate-900 shadow-[0_0_25px_rgba(255,255,255,0.4)] text-slate-950 font-broadcast font-black text-xs tracking-widest [writing-mode:vertical-rl]';
+                rightRail.textContent = 'WHITE GOAL';
+            }
+
+            // Render Student Honeycomb SVG
+            document.getElementById('display-hex-svg-wrapper').innerHTML = buildHoneycombSVG(board, false);
+
+            // Check Winning Path Celebration Banner
+            const winBanner = document.getElementById('display-path-win-banner');
+            const wonWhite = !isGR && checkWinningPath(board.hexes, 'WHITE', 'HORIZONTAL');
+            const wonBlue = !isGR && checkWinningPath(board.hexes, 'BLUE', 'VERTICAL');
+            const wonGold = isGR && checkWinningPath(board.hexes, 'GOLD', 'HORIZONTAL');
+
+            if (wonWhite || wonBlue || wonGold) {
+                winBanner.classList.remove('hidden');
+                winBanner.textContent = wonGold
+                    ? '🏆 GOLD RUN COMPLETED! CHAMPIONS! 🏆'
+                    : wonWhite
+                        ? `🏆 ${gameState.whiteTeamName.toUpperCase()} CONNECTS LEFT TO RIGHT! 🏆`
+                        : `🏆 ${gameState.blueTeamName.toUpperCase()} CONNECTS TOP TO BOTTOM! 🏆`;
+            } else {
+                winBanner.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 9. PEERJS QR-CODE MOBILE BUZZER HOST & STUDENT CLIENT (WHITE / BLUE)
+        // =========================================================================
+        function updateHostServerBadge(status, text) {
+            const badge = document.getElementById('host-server-status-badge');
+            if (!badge) return;
+            badge.textContent = text;
+            if (status === 'ONLINE') {
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-bold';
+            } else if (status === 'OFFLINE') {
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400 text-rose-300 font-bold';
+            } else {
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 font-bold';
+            }
+        }
+
+        function initHostBuzzerServer() {
+            if (typeof Peer === 'undefined') {
+                updateHostServerBadge('OFFLINE', 'PeerJS Unavailable');
+                return;
+            }
+            if (!hostRoomCode) {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                hostRoomCode = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+            }
+            const peerId = `bb-esl-${hostRoomCode}`;
+
+            if (hostPeer && !hostPeer.destroyed) return;
+
+            updateHostServerBadge('CONNECTING', 'Connecting...');
+            try {
+                hostPeer = new Peer(peerId, { debug: 0 });
+            } catch (err) {
+                updateHostServerBadge('OFFLINE', 'Preview Sandbox');
+                return;
+            }
+
+            hostPeer.on('open', () => {
+                updateHostServerBadge('ONLINE', '● Ready');
+                updateHostBuzzerModalUI();
+            });
+
+            hostPeer.on('disconnected', () => {
+                updateHostServerBadge('CONNECTING', 'Reconnecting...');
+                if (hostPeer && !hostPeer.destroyed) {
+                    try { hostPeer.reconnect(); } catch (e) {}
+                }
+            });
+
+            hostPeer.on('error', (err) => {
+                if (err && err.type === 'unavailable-id') {
+                    hostRoomCode = '';
+                    try { hostPeer.destroy(); } catch (e) {}
+                    hostPeer = null;
+                    initHostBuzzerServer();
+                    return;
+                }
+                updateHostServerBadge('OFFLINE', 'Retrying...');
+                if (hostReconnectTimer) clearTimeout(hostReconnectTimer);
+                hostReconnectTimer = setTimeout(() => {
+                    if (hostPeer && !hostPeer.destroyed && hostPeer.disconnected) {
+                        try { hostPeer.reconnect(); } catch (e) {}
+                    }
+                }, 4000);
+            });
+
+            hostPeer.on('connection', (conn) => {
+                hostConnections.push(conn);
+                updateHostConnectedCount();
+
+                conn.on('open', () => {
+                    conn.send(buildPhoneSyncPayload());
+                });
+
+                conn.on('data', (msg) => {
+                    if (msg && msg.type === 'BUZZ' && !gameState.buzzerLocked) {
+                        const side = msg.side === 'BLUE' ? 'BLUE' : 'WHITE';
+                        const teamLabel = side === 'BLUE' ? gameState.blueTeamName : gameState.whiteTeamName;
+
+                        gameState.buzzerLocked = true;
+                        gameState.buzzedInSide = side;
+                        gameState.buzzedInPlayerName = (msg.playerName || '').trim().slice(0, 20);
+
+                        soundFX.playStudentBuzz();
+                        saveAndBroadcastState({ type: 'STUDENT_BUZZ', side });
+                        broadcastStateToPhones();
+                        renderTeamsSection();
+                        showToast(`🔔 ${teamLabel} buzzed in first!`);
+                    }
+                });
+
+                conn.on('close', () => {
+                    hostConnections = hostConnections.filter(c => c !== conn);
+                    updateHostConnectedCount();
+                });
+            });
+        }
+
+        function buildPhoneSyncPayload() {
+            const board = gameState.boards[gameState.currentBoardIndex];
+            const isGoldRun = board && board.type === 'GOLD_RUN';
+            return {
+                type: 'SYNC_BUZZER',
+                isGoldRun,
+                whiteTeamName: gameState.whiteTeamName || 'White Team',
+                blueTeamName: gameState.blueTeamName || 'Blue Team',
+                buzzerLocked: !!gameState.buzzerLocked,
+                buzzedInSide: gameState.buzzedInSide,
+                buzzedInTeamName: gameState.buzzedInSide === 'BLUE' ? gameState.blueTeamName : gameState.whiteTeamName
+            };
+        }
+
+        function broadcastStateToPhones() {
+            if (!hostConnections.length) return;
+            const payload = buildPhoneSyncPayload();
+            hostConnections.forEach(conn => {
+                if (conn.open) {
+                    try { conn.send(payload); } catch (e) {}
+                }
+            });
+        }
+
+        function clearMobileBuzzers() {
+            gameState.buzzerLocked = false;
+            gameState.buzzedInSide = null;
+            gameState.buzzedInPlayerName = '';
+            saveAndBroadcastState();
+            broadcastStateToPhones();
+            renderTeamsSection();
+            showToast('Buzzers unlocked & ready!');
+        }
+
+        function openBuzzerModal() {
+            if (!hostPeer || hostPeer.destroyed) {
+                initHostBuzzerServer();
+            } else if (hostPeer.disconnected) {
+                try { hostPeer.reconnect(); } catch (e) {}
+            }
+            updateHostBuzzerModalUI();
+            document.getElementById('buzzer-host-modal').classList.remove('hidden');
+        }
+
+        function closeBuzzerModal() {
+            document.getElementById('buzzer-host-modal').classList.add('hidden');
+        }
+
+        function updateHostConnectedCount() {
+            const openCount = hostConnections.filter(c => c.open).length;
+            const countEl = document.getElementById('host-connected-count');
+            const labelEl = document.getElementById('toolbar-buzzer-label');
+            if (countEl) countEl.textContent = openCount;
+            if (labelEl) labelEl.textContent = openCount > 0 ? `Buzzers (${openCount})` : 'Phone Buzzers';
+        }
+
+        function updateHostBuzzerModalUI() {
+            const rawBaseUrl = window.location.href.split('#')[0];
+            const isWebUrl = /^https?:\/\//i.test(rawBaseUrl);
+            const warningEl = document.getElementById('host-local-file-warning');
+            const customUrlInput = document.getElementById('host-custom-public-url');
+            const customUrl = customUrlInput ? customUrlInput.value.trim().split('#')[0] : '';
+            const isWixPlain = document.getElementById('host-wix-plain-url-chk')?.checked;
+
+            if (warningEl) warningEl.classList.toggle('hidden', isWebUrl);
+
+            const effectiveBase = isWebUrl ? rawBaseUrl : (/^https?:\/\//i.test(customUrl) ? customUrl : '');
+            const joinUrl = effectiveBase
+                ? (isWixPlain ? effectiveBase : `${effectiveBase}#buzzer?room=${hostRoomCode}`)
+                : '';
+
+            const codeEl = document.getElementById('host-room-code-display');
+            const urlEl = document.getElementById('host-buzzer-url-display');
+            const qrContainer = document.getElementById('buzzer-qr-container');
+
+            if (codeEl) codeEl.textContent = hostRoomCode || '----';
+            if (urlEl) {
+                urlEl.textContent = joinUrl || 'Host this HTML file on https:// (e.g., Netlify Drop) to generate a scannable QR code.';
+            }
+            updateHostConnectedCount();
+
+            if (qrContainer) {
+                qrContainer.innerHTML = '';
+                if (joinUrl && hostRoomCode && typeof QRCode !== 'undefined') {
+                    new QRCode(qrContainer, {
+                        text: joinUrl,
+                        width: 156,
+                        height: 156,
+                        colorDark: '#04091e',
+                        colorLight: '#ffffff'
+                    });
+                } else {
+                    qrContainer.innerHTML = '<div class="text-center px-2 text-[11px] font-bold text-slate-600">Needs https:// URL<br>for Phone Camera</div>';
+                }
+            }
+        }
+
+        function openTestBuzzerTab() {
+            const baseUrl = window.location.href.split('#')[0];
+            window.open(`${baseUrl}#buzzer?room=${hostRoomCode}`, '_blank');
+        }
+
+        function openJoinBuzzerPrompt() {
+            document.getElementById('student-join-modal').classList.remove('hidden');
+            const input = document.getElementById('manual-room-code-input');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function closeJoinBuzzerPrompt() {
+            document.getElementById('student-join-modal').classList.add('hidden');
+        }
+
+        function submitManualRoomCode() {
+            const code = (document.getElementById('manual-room-code-input')?.value || '')
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, '')
+                .slice(0, 4);
+            if (code.length < 4) {
+                showToast('Please enter the 4-character Room Code.');
+                return;
+            }
+            closeJoinBuzzerPrompt();
+            if (studentPeer && !studentPeer.destroyed) {
+                try { studentPeer.destroy(); } catch (e) {}
+                studentPeer = null;
+            }
+            window.location.hash = `#buzzer?room=${code}`;
+            isBuzzerMode = true;
+            applyViewMode();
+        }
+
+        // Student Phone Client Logic (#buzzer?room=XXXX)
+        function initStudentPhoneBuzzer() {
+            const hashPart = window.location.hash || '';
+            const match = hashPart.match(/room=([A-Z0-9]+)/i);
+            const roomCode = match ? match[1].toUpperCase() : '';
+            document.getElementById('phone-room-code-label').textContent = roomCode || 'MISSING';
+
+            if (!roomCode || typeof Peer === 'undefined') {
+                document.getElementById('phone-conn-badge').textContent = 'Invalid Room';
+                return;
+            }
+
+            if (studentPeer && !studentPeer.destroyed) return;
+            try {
+                studentPeer = new Peer({ debug: 0 });
+            } catch (err) {
+                document.getElementById('phone-conn-badge').textContent = 'Sandbox Blocked';
+                return;
+            }
+
+            const connectToHost = () => {
+                try {
+                    studentConn = studentPeer.connect(`bb-esl-${roomCode}`, { reliable: true });
+                } catch (err) {
+                    document.getElementById('phone-conn-badge').textContent = 'Connection Blocked';
+                    return;
+                }
+
+                studentConn.on('open', () => {
+                    const badge = document.getElementById('phone-conn-badge');
+                    badge.textContent = '● Connected';
+                    badge.className = 'px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold';
+                    renderStudentPhoneUI(latestPhoneSyncData || {
+                        whiteTeamName: 'White Team',
+                        blueTeamName: 'Blue Team',
+                        buzzerLocked: false
+                    });
+                });
+
+                studentConn.on('data', (data) => {
+                    if (data && data.type === 'SYNC_BUZZER') {
+                        latestPhoneSyncData = data;
+                        renderStudentPhoneUI(data);
+                    }
+                });
+
+                studentConn.on('close', () => {
+                    const badge = document.getElementById('phone-conn-badge');
+                    badge.textContent = 'Reconnecting...';
+                    badge.className = 'px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold';
+                    document.getElementById('phone-giant-buzzer-btn').disabled = true;
+                    setTimeout(connectToHost, 2500);
+                });
+            };
+
+            studentPeer.on('open', connectToHost);
+            studentPeer.on('disconnected', () => {
+                if (studentPeer && !studentPeer.destroyed) {
+                    try { studentPeer.reconnect(); } catch (e) {}
+                }
+            });
+        }
+
+        function handlePhoneTeamChange(side) {
+            selectedPhoneSide = side === 'BLUE' ? 'BLUE' : 'WHITE';
+            renderStudentPhoneUI(latestPhoneSyncData || {
+                whiteTeamName: 'White Team',
+                blueTeamName: 'Blue Team',
+                buzzerLocked: false
+            });
+        }
+
+        function renderStudentPhoneUI(data) {
+            const whiteLabel = document.getElementById('phone-white-label');
+            const blueLabel = document.getElementById('phone-blue-label');
+            const pickWhiteBtn = document.getElementById('phone-pick-white-btn');
+            const pickBlueBtn = document.getElementById('phone-pick-blue-btn');
+
+            const whiteName = data.whiteTeamName || 'White Team';
+            const blueName = data.blueTeamName || 'Blue Team';
+            if (whiteLabel) whiteLabel.textContent = whiteName;
+            if (blueLabel) blueLabel.textContent = blueName;
+
+            const isBlue = selectedPhoneSide === 'BLUE';
+            if (pickWhiteBtn) {
+                pickWhiteBtn.className = !isBlue
+                    ? 'py-3 px-3 rounded-xl bg-white text-slate-950 border-4 border-amber-400 font-broadcast font-black text-sm shadow-lg scale-[1.03] transition cursor-pointer'
+                    : 'py-3 px-3 rounded-xl bg-white/80 text-slate-900 border-4 border-transparent opacity-70 font-broadcast font-black text-sm transition cursor-pointer';
+            }
+            if (pickBlueBtn) {
+                pickBlueBtn.className = isBlue
+                    ? 'py-3 px-3 rounded-xl bg-blue-600 text-white border-4 border-amber-400 font-broadcast font-black text-sm shadow-lg scale-[1.03] transition cursor-pointer'
+                    : 'py-3 px-3 rounded-xl bg-blue-900/70 text-blue-100 border-4 border-transparent opacity-70 font-broadcast font-black text-sm transition cursor-pointer';
+            }
+
+            const btn = document.getElementById('phone-giant-buzzer-btn');
+            const iconEl = document.getElementById('phone-buzzer-icon');
+            const mainEl = document.getElementById('phone-buzzer-main-text');
+            const subEl = document.getElementById('phone-buzzer-sub-text');
+            const myTeamName = isBlue ? blueName : whiteName;
+
+            if (data.buzzerLocked) {
+                btn.disabled = true;
+                const isMyTeam = data.buzzedInSide === selectedPhoneSide;
+                if (isMyTeam) {
+                    btn.className = 'w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-emerald-400 via-emerald-600 to-emerald-800 text-white border-8 border-white shadow-[0_0_50px_rgba(16,185,129,0.9)] flex flex-col items-center justify-center transition-all';
+                    iconEl.textContent = '🏆';
+                    mainEl.textContent = 'YOU BUZZED!';
+                    subEl.textContent = `${myTeamName} • Answer now!`;
+                } else {
+                    btn.className = 'w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-slate-800 text-slate-300 border-8 border-slate-600 opacity-75 flex flex-col items-center justify-center transition-all';
+                    iconEl.textContent = '🔒';
+                    mainEl.textContent = 'LOCKED';
+                    subEl.textContent = `${data.buzzedInTeamName || 'Other team'} was faster`;
+                }
+            } else {
+                btn.disabled = !(studentConn && studentConn.open);
+                if (isBlue) {
+                    // Royal Blue Buzzer for Blue Team
+                    btn.className = 'w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-sky-400 via-blue-600 to-blue-900 text-white border-8 border-white shadow-[0_12px_45px_rgba(37,99,235,0.85)] active:scale-95 disabled:opacity-45 flex flex-col items-center justify-center transition-all cursor-pointer touch-manipulation';
+                } else {
+                    // Crisp White Buzzer for White Team
+                    btn.className = 'w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-white via-slate-100 to-slate-300 text-slate-950 border-8 border-amber-400 shadow-[0_12px_45px_rgba(255,255,255,0.65)] active:scale-95 disabled:opacity-45 flex flex-col items-center justify-center transition-all cursor-pointer touch-manipulation';
+                }
+                iconEl.textContent = '🔔';
+                mainEl.textContent = 'BUZZ!';
+                subEl.textContent = `${myTeamName} • Tap First`;
+            }
+        }
+
+        function sendMobileBuzz() {
+            if (!studentConn || !studentConn.open) return;
+            soundFX.playStudentBuzz();
+            if (navigator.vibrate) {
+                try { navigator.vibrate(120); } catch (e) {}
+            }
+            const playerName = document.getElementById('phone-player-name')?.value || '';
+            studentConn.send({
+                type: 'BUZZ',
+                side: selectedPhoneSide,
+                playerName
+            });
+        }
+
+        // =========================================================================
+        // 10. AUDIO, JSON EXPORT/IMPORT & MODAL UTILITIES
+        // =========================================================================
+        function toggleTeacherAudio() {
+            soundFX.enabled = !soundFX.enabled;
+            if (soundFX.enabled) soundFX.init();
+            document.getElementById('teacher-audio-icon').textContent = soundFX.enabled ? '🔊' : '🔇';
+            document.getElementById('teacher-audio-label').textContent = soundFX.enabled ? 'Audio: ON' : 'Audio: OFF';
+        }
+
+        function enableDisplayAudio() {
+            soundFX.enabled = true;
+            soundFX.init();
+            soundFX.playHexClaim();
+            const btn = document.getElementById('display-audio-btn');
+            if (btn) {
+                btn.className = 'px-3.5 py-1.5 rounded-full bg-emerald-600 text-white font-bold text-xs tracking-wide shadow flex items-center gap-1.5';
+                btn.innerHTML = '<span>🔊</span> Show Audio Active';
+            }
+        }
+
+        function exportGameJSON() {
+            const dataStr = JSON.stringify(gameState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `blockbusters-esl-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported Blockbusters JSON file!');
+        }
+
+        function importGameJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.boards)) {
+                        const baseDefaults = JSON.parse(JSON.stringify(DEFAULT_GAME_STATE));
+                        gameState = {
+                            ...baseDefaults,
+                            ...imported,
+                            buzzedInSide: null,
+                            buzzedInPlayerName: '',
+                            buzzerLocked: false
+                        };
+                        saveAndBroadcastState();
+                        broadcastStateToPhones();
+                        renderTeacherPanel();
+                        showToast('Blockbusters JSON loaded successfully!');
+                    } else {
+                        showToast('Invalid Blockbusters JSON format.');
+                    }
+                } catch (err) {
+                    showToast('Error parsing JSON file.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function resetToDefaultGame() {
+            pauseGoldRunTimer(false);
+            soundFX.stopIntroTheme();
+            gameState = JSON.parse(JSON.stringify(DEFAULT_GAME_STATE));
+            saveAndBroadcastState();
+            broadcastStateToPhones();
+            renderTeacherPanel();
+            showToast('Reset to default Blockbusters ESL sample.');
+        }
+
+        let pendingModalCallback = null;
+        function showConfirmModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            pendingModalCallback = onConfirm;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeCustomModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+            pendingModalCallback = null;
+        }
+
+        document.getElementById('modal-confirm-btn').onclick = () => {
+            if (pendingModalCallback) pendingModalCallback();
+            closeCustomModal();
+        };
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-message').textContent = msg;
+            banner.classList.remove('hidden');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3500);
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
