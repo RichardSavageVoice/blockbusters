@@ -6,8 +6,7 @@
     <title>BLOCKBUSTERS — ESL Classroom Edition</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- PeerJS & QRCode.js for Zero-Server Classroom Mobile Phone Buzzers -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- QRCode.js for Classroom Mobile Phone Buzzers (Firebase Realtime Database) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <!-- Google Fonts: Montserrat, Oswald & Inter for authentic British ITV Blockbusters broadcast look -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -309,7 +308,7 @@
                                             Reset Default
                                         </button>
                                     </div>
-                                    <div id="custom-music-status" class="text-[10px] text-slate-400 truncate">Using built-in synth theme</div>
+                                    <div id="custom-music-status" class="text-[10px] text-emerald-400 font-semibold truncate">Default: BlockbustersTitle.mp3</div>
                                 </div>
                                 <button onclick="setStudentStageMode('HONEYCOMB_BOARD')" class="w-full py-2 px-3 rounded-lg bg-blue-900/85 hover:bg-blue-800 border border-blue-600 text-left text-xs font-bold text-white flex items-center justify-between cursor-pointer">
                                     <span>⬡ Live Honeycomb Grid</span>
@@ -654,6 +653,8 @@
         // =========================================================================
         // 1. WEB AUDIO API SYNTHESIZER (Authentic British Blockbusters SFX)
         // =========================================================================
+        const DEFAULT_TITLE_MUSIC_URL = 'BlockbustersTitle.mp3';
+
         class BlockbustersAudioEngine {
             constructor() {
                 this.ctx = null;
@@ -765,27 +766,30 @@
                 osc.stop(now + 0.09);
             }
 
-            // Iconic Funky 80s Synth Blockbusters Theme (Plays once or loops seamlessly)
+            // Default BlockbustersTitle.mp3 (or uploaded custom MP3), with built-in synth fallback
             playIntroTheme(shouldLoop = true) {
                 if (!this.enabled) return;
                 this.stopIntroTheme();
                 this.isIntroPlaying = true;
 
-                if (gameState.customMusicDataUrl) {
-                    this.customAudioEl = new Audio(gameState.customMusicDataUrl);
-                    this.customAudioEl.loop = shouldLoop;
-                    this.customAudioEl.volume = 0.85;
-                    if (!shouldLoop) {
-                        this.customAudioEl.onended = () => {
-                            this.isIntroPlaying = false;
-                        };
-                    }
-                    this.customAudioEl.play().catch(err => {
-                        console.warn('Custom audio playback blocked until user clicks Student Display:', err);
-                    });
-                    return;
+                const audioSrc = gameState.customMusicDataUrl || DEFAULT_TITLE_MUSIC_URL;
+                this.customAudioEl = new Audio(audioSrc);
+                this.customAudioEl.loop = shouldLoop;
+                this.customAudioEl.volume = 0.85;
+                if (!shouldLoop) {
+                    this.customAudioEl.onended = () => {
+                        this.isIntroPlaying = false;
+                    };
                 }
+                this.customAudioEl.play().catch(err => {
+                    console.warn('Could not play MP3 theme, falling back to synth:', err);
+                    this.customAudioEl = null;
+                    this.playSynthIntroTheme(shouldLoop);
+                });
+            }
 
+            // Built-in Funky 80s Synth Fallback
+            playSynthIntroTheme(shouldLoop = true) {
                 this.init();
                 if (!this.ctx) return;
                 this.introNodes = [];
@@ -874,9 +878,8 @@
         // =========================================================================
         // 2. HONEYCOMB GEOMETRY & PATH-CHECKING ENGINE (5 Columns × 4 Rows = 20 Hexes)
         // =========================================================================
-        // Grid layout: col 0..4, row 0..3. Odd columns (1, 3) are offset downward by half a hex height.
         function getHexGridCoords(col, row) {
-            const R = 54; // Hexagon radius
+            const R = 54;
             const horizSpacing = R * 1.54;
             const vertSpacing = R * 1.76;
             const cx = 68 + col * horizSpacing;
@@ -895,7 +898,6 @@
             return pts.join(' ');
         }
 
-        // Returns adjacent hexagon indices in our offset honeycomb grid
         function getHexNeighbors(idx) {
             const col = idx % 5;
             const row = Math.floor(idx / 5);
@@ -907,11 +909,9 @@
                 }
             };
 
-            // Vertical neighbors
             addIfValid(col, row - 1);
             addIfValid(col, row + 1);
 
-            // Diagonal neighbors depend on whether column is even or odd
             if (col % 2 === 0) {
                 addIfValid(col - 1, row - 1);
                 addIfValid(col - 1, row);
@@ -926,9 +926,7 @@
             return neighbors;
         }
 
-        // BFS check: Has a team built a continuous bridge across the honeycomb?
         function checkWinningPath(hexes, targetOwner, direction) {
-            // direction: 'HORIZONTAL' (col 0 -> col 4) or 'VERTICAL' (row 0 -> row 3)
             const visited = new Set();
             const queue = [];
 
@@ -1019,7 +1017,7 @@
         const DEFAULT_GAME_STATE = {
             currentBoardIndex: 0,
             selectedHexIndex: 0,
-            stageMode: 'TITLE_CARD', // Starts on Title Screen at the beginning of the game
+            stageMode: 'TITLE_CARD',
             showClueOnScreen: false,
             customMusicDataUrl: null,
             customMusicName: '',
@@ -1027,7 +1025,7 @@
             blueTeamName: 'Blue Team',
             whiteWins: 0,
             blueWins: 0,
-            buzzedInSide: null,      // 'WHITE' | 'BLUE' | 'GOLD' | null
+            buzzedInSide: null,
             buzzedInPlayerName: '',
             buzzerLocked: false,
             goldRunSeconds: 60,
@@ -1053,12 +1051,7 @@
         let isBuzzerMode = window.location.hash.startsWith('#buzzer');
         let grTimerInterval = null;
         let studentPopupWindow = null;
-        let hostPeer = null;
         let hostRoomCode = '';
-        let hostConnections = [];
-        let hostReconnectTimer = null;
-        let studentPeer = null;
-        let studentConn = null;
         let selectedPhoneSide = 'WHITE';
         let latestPhoneSyncData = null;
 
@@ -1316,12 +1309,6 @@
             broadcastStateToPhones();
         }
 
-        function updateTeamName(side, val) {
-            if (side === 'WHITE') gameState.whiteTeamName = val;
-            else gameState.blueTeamName = val;
-            saveAndBroadcastState();
-        }
-
         function adjustTeamWins(side, delta) {
             if (side === 'WHITE') gameState.whiteWins = Math.max(0, gameState.whiteWins + delta);
             else gameState.blueWins = Math.max(0, gameState.blueWins + delta);
@@ -1336,11 +1323,9 @@
             document.getElementById('edit-board-title').value = board.title;
             document.getElementById('edit-board-type').value = board.type;
 
-            // Render Teacher Honeycomb SVG
             const wrapper = document.getElementById('teacher-hex-svg-wrapper');
             wrapper.innerHTML = buildHoneycombSVG(board, true);
 
-            // Populate Selected Hex Editor Fields
             const hex = board.hexes[gameState.selectedHexIndex] || board.hexes[0];
             document.getElementById('selected-hex-header').textContent = `Selected Hex #${gameState.selectedHexIndex + 1}`;
             document.getElementById('edit-hex-letters').value = hex.letters;
@@ -1358,7 +1343,7 @@
                 const pts = getHexPointsString(cx, cy, R);
                 const isSelected = idx === gameState.selectedHexIndex;
 
-                let fill = '#facc15'; // Classic Blockbusters Yellow
+                let fill = '#facc15';
                 let textFill = '#090d26';
                 let stroke = isSelected ? '#22d3ee' : '#090d26';
                 let strokeWidth = isSelected ? '6' : '4';
@@ -1476,7 +1461,6 @@
                 action = { type: 'BUZZER' };
             } else if (owner !== 'NONE') {
                 action = { type: 'HEX_CLAIMED' };
-                // Check if this hex completed a winning path!
                 const wonWhite = board.type === 'HEAD_TO_HEAD' && owner === 'WHITE' && checkWinningPath(board.hexes, 'WHITE', 'HORIZONTAL');
                 const wonBlue = board.type === 'HEAD_TO_HEAD' && owner === 'BLUE' && checkWinningPath(board.hexes, 'BLUE', 'VERTICAL');
                 const wonGold = board.type === 'GOLD_RUN' && owner === 'GOLD' && checkWinningPath(board.hexes, 'GOLD', 'HORIZONTAL');
@@ -1594,7 +1578,7 @@
             gameState.customMusicName = '';
             saveAndBroadcastState({ type: 'STOP_INTRO' });
             updateCustomMusicUI();
-            showToast('Reverted to built-in synth theme.');
+            showToast('Reverted to default BlockbustersTitle.mp3');
         }
 
         function updateCustomMusicUI() {
@@ -1603,11 +1587,11 @@
             if (!statusEl || !clearBtn) return;
             if (gameState.customMusicName) {
                 statusEl.textContent = `Custom: ${gameState.customMusicName}`;
-                statusEl.className = 'text-[10px] text-emerald-400 font-semibold truncate';
+                statusEl.className = 'text-[10px] text-amber-300 font-semibold truncate';
                 clearBtn.classList.remove('hidden');
             } else {
-                statusEl.textContent = 'Using built-in synth theme';
-                statusEl.className = 'text-[10px] text-slate-400 truncate';
+                statusEl.textContent = `Default: ${DEFAULT_TITLE_MUSIC_URL}`;
+                statusEl.className = 'text-[10px] text-emerald-400 font-semibold truncate';
                 clearBtn.classList.add('hidden');
             }
         }
@@ -1635,7 +1619,7 @@
             } else if (action.type === 'BUZZER') {
                 soundFX.playBuzzer();
             } else if (action.type === 'PATH_VICTORY') {
-                soundFX.playVictoryFanfare();
+                soundFX.playHexClaim();
             } else if (action.type === 'GR_TICK' && action.playTick) {
                 soundFX.playClockTick(action.seconds);
             }
@@ -1663,7 +1647,6 @@
                 renderHoneycombStage(board, isGR);
             }
 
-            // Footer Mode (H2H Teams vs Gold Run Clock)
             document.getElementById('display-h2h-footer').classList.toggle('hidden', isGR);
             document.getElementById('display-gold-run-footer').classList.toggle('hidden', !isGR);
 
@@ -1721,7 +1704,6 @@
             if (!board) return;
             document.getElementById('display-board-title').textContent = board.title;
 
-            // Optional Clue Banner
             const clueBanner = document.getElementById('display-active-clue-banner');
             const activeHex = board.hexes[gameState.selectedHexIndex] || board.hexes[0];
             if (gameState.showClueOnScreen && activeHex && activeHex.clue) {
@@ -1731,7 +1713,6 @@
                 clueBanner.classList.add('hidden');
             }
 
-            // Toggle Blue Top/Bottom Goal Bars for Head-to-Head vs Gold Run
             document.getElementById('top-goal-bar').classList.toggle('hidden', isGR);
             document.getElementById('bottom-goal-bar').classList.toggle('hidden', isGR);
 
@@ -1749,10 +1730,8 @@
                 rightRail.textContent = 'WHITE GOAL';
             }
 
-            // Render Student Honeycomb SVG
             document.getElementById('display-hex-svg-wrapper').innerHTML = buildHoneycombSVG(board, false);
 
-            // Check Winning Path Celebration Banner
             const winBanner = document.getElementById('display-path-win-banner');
             const wonWhite = !isGR && checkWinningPath(board.hexes, 'WHITE', 'HORIZONTAL');
             const wonBlue = !isGR && checkWinningPath(board.hexes, 'BLUE', 'VERTICAL');
@@ -1771,8 +1750,14 @@
         }
 
         // =========================================================================
-        // 9. PEERJS QR-CODE MOBILE BUZZER HOST & STUDENT CLIENT (WHITE / BLUE)
+        // 9. FIREBASE REALTIME DATABASE MOBILE BUZZER HOST & STUDENT CLIENT
         // =========================================================================
+        const FIREBASE_DB_URL = 'https://jeopardybuzzers-default-rtdb.europe-west1.firebasedatabase.app';
+        const FB_ROOM_PREFIX = 'blockbusters-rooms';
+        let fbHostEventSource = null;
+        let fbStudentEventSource = null;
+        let lastSeenBuzzTs = 0;
+
         function updateHostServerBadge(status, text) {
             const badge = document.getElementById('host-server-status-badge');
             if (!badge) return;
@@ -1787,85 +1772,79 @@
         }
 
         function initHostBuzzerServer() {
-            if (typeof Peer === 'undefined') {
-                updateHostServerBadge('OFFLINE', 'PeerJS Unavailable');
-                return;
-            }
             if (!hostRoomCode) {
                 const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
                 hostRoomCode = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
             }
-            const peerId = `bb-esl-${hostRoomCode}`;
 
-            if (hostPeer && !hostPeer.destroyed) return;
-
-            updateHostServerBadge('CONNECTING', 'Connecting...');
-            try {
-                hostPeer = new Peer(peerId, { debug: 0 });
-            } catch (err) {
-                updateHostServerBadge('OFFLINE', 'Preview Sandbox');
-                return;
+            if (fbHostEventSource) {
+                try { fbHostEventSource.close(); } catch (e) {}
             }
 
-            hostPeer.on('open', () => {
+            updateHostServerBadge('CONNECTING', 'Connecting...');
+
+            broadcastStateToPhones().then(() => {
                 updateHostServerBadge('ONLINE', '● Ready');
                 updateHostBuzzerModalUI();
+            }).catch(() => {
+                updateHostServerBadge('OFFLINE', 'Check Rules');
             });
 
-            hostPeer.on('disconnected', () => {
-                updateHostServerBadge('CONNECTING', 'Reconnecting...');
-                if (hostPeer && !hostPeer.destroyed) {
-                    try { hostPeer.reconnect(); } catch (e) {}
+            const roomStreamUrl = `${FIREBASE_DB_URL}/${FB_ROOM_PREFIX}/${hostRoomCode}.json`;
+            try {
+                fbHostEventSource = new EventSource(roomStreamUrl);
+
+                fbHostEventSource.addEventListener('put', (e) => {
+                    try {
+                        const msg = JSON.parse(e.data);
+                        handleHostFirebaseUpdate(msg.path, msg.data);
+                    } catch (err) {}
+                });
+
+                fbHostEventSource.addEventListener('patch', (e) => {
+                    try {
+                        const msg = JSON.parse(e.data);
+                        handleHostFirebaseUpdate(msg.path, msg.data);
+                    } catch (err) {}
+                });
+
+                fbHostEventSource.onopen = () => updateHostServerBadge('ONLINE', '● Ready');
+                fbHostEventSource.onerror = () => updateHostServerBadge('CONNECTING', 'Reconnecting...');
+            } catch (err) {
+                updateHostServerBadge('OFFLINE', 'Connection Error');
+            }
+        }
+
+        function handleHostFirebaseUpdate(path, data) {
+            if (!data) return;
+
+            if (path === '/buzz' || (path === '/' && data.buzz)) {
+                const buzz = path === '/buzz' ? data : data.buzz;
+                if (buzz && buzz.ts && buzz.ts > lastSeenBuzzTs && !gameState.buzzerLocked) {
+                    lastSeenBuzzTs = buzz.ts;
+                    const side = buzz.side === 'BLUE' ? 'BLUE' : 'WHITE';
+                    const teamLabel = side === 'BLUE' ? gameState.blueTeamName : gameState.whiteTeamName;
+
+                    gameState.buzzerLocked = true;
+                    gameState.buzzedInSide = side;
+                    gameState.buzzedInPlayerName = (buzz.playerName || '').trim().slice(0, 20);
+
+                    soundFX.playStudentBuzz();
+                    saveAndBroadcastState({ type: 'STUDENT_BUZZ', side });
+                    broadcastStateToPhones();
+                    renderTeamsSection();
+                    showToast(`🔔 ${teamLabel} buzzed in first!`);
                 }
-            });
+            }
 
-            hostPeer.on('error', (err) => {
-                if (err && err.type === 'unavailable-id') {
-                    hostRoomCode = '';
-                    try { hostPeer.destroy(); } catch (e) {}
-                    hostPeer = null;
-                    initHostBuzzerServer();
-                    return;
-                }
-                updateHostServerBadge('OFFLINE', 'Retrying...');
-                if (hostReconnectTimer) clearTimeout(hostReconnectTimer);
-                hostReconnectTimer = setTimeout(() => {
-                    if (hostPeer && !hostPeer.destroyed && hostPeer.disconnected) {
-                        try { hostPeer.reconnect(); } catch (e) {}
-                    }
-                }, 4000);
-            });
-
-            hostPeer.on('connection', (conn) => {
-                hostConnections.push(conn);
-                updateHostConnectedCount();
-
-                conn.on('open', () => {
-                    conn.send(buildPhoneSyncPayload());
-                });
-
-                conn.on('data', (msg) => {
-                    if (msg && msg.type === 'BUZZ' && !gameState.buzzerLocked) {
-                        const side = msg.side === 'BLUE' ? 'BLUE' : 'WHITE';
-                        const teamLabel = side === 'BLUE' ? gameState.blueTeamName : gameState.whiteTeamName;
-
-                        gameState.buzzerLocked = true;
-                        gameState.buzzedInSide = side;
-                        gameState.buzzedInPlayerName = (msg.playerName || '').trim().slice(0, 20);
-
-                        soundFX.playStudentBuzz();
-                        saveAndBroadcastState({ type: 'STUDENT_BUZZ', side });
-                        broadcastStateToPhones();
-                        renderTeamsSection();
-                        showToast(`🔔 ${teamLabel} buzzed in first!`);
-                    }
-                });
-
-                conn.on('close', () => {
-                    hostConnections = hostConnections.filter(c => c !== conn);
-                    updateHostConnectedCount();
-                });
-            });
+            if (path.startsWith('/clients') || (path === '/' && data.clients)) {
+                const clientsObj = path === '/' ? data.clients : data;
+                const count = clientsObj ? Object.keys(clientsObj).length : 0;
+                const countEl = document.getElementById('host-connected-count');
+                const labelEl = document.getElementById('toolbar-buzzer-label');
+                if (countEl) countEl.textContent = count;
+                if (labelEl) labelEl.textContent = count > 0 ? `Buzzers (${count})` : 'Phone Buzzers';
+            }
         }
 
         function buildPhoneSyncPayload() {
@@ -1877,19 +1856,22 @@
                 whiteTeamName: gameState.whiteTeamName || 'White Team',
                 blueTeamName: gameState.blueTeamName || 'Blue Team',
                 buzzerLocked: !!gameState.buzzerLocked,
-                buzzedInSide: gameState.buzzedInSide,
-                buzzedInTeamName: gameState.buzzedInSide === 'BLUE' ? gameState.blueTeamName : gameState.whiteTeamName
+                buzzedInSide: gameState.buzzedInSide || null,
+                buzzedInTeamName: gameState.buzzedInSide === 'BLUE' ? gameState.blueTeamName : gameState.whiteTeamName,
+                updatedAt: Date.now()
             };
         }
 
-        function broadcastStateToPhones() {
-            if (!hostConnections.length) return;
+        async function broadcastStateToPhones() {
+            if (!hostRoomCode) return;
             const payload = buildPhoneSyncPayload();
-            hostConnections.forEach(conn => {
-                if (conn.open) {
-                    try { conn.send(payload); } catch (e) {}
-                }
-            });
+            try {
+                await fetch(`${FIREBASE_DB_URL}/${FB_ROOM_PREFIX}/${hostRoomCode}/state.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {}
         }
 
         function clearMobileBuzzers() {
@@ -1898,15 +1880,16 @@
             gameState.buzzedInPlayerName = '';
             saveAndBroadcastState();
             broadcastStateToPhones();
+            if (hostRoomCode) {
+                fetch(`${FIREBASE_DB_URL}/${FB_ROOM_PREFIX}/${hostRoomCode}/buzz.json`, { method: 'DELETE' }).catch(() => {});
+            }
             renderTeamsSection();
             showToast('Buzzers unlocked & ready!');
         }
 
         function openBuzzerModal() {
-            if (!hostPeer || hostPeer.destroyed) {
+            if (!fbHostEventSource) {
                 initHostBuzzerServer();
-            } else if (hostPeer.disconnected) {
-                try { hostPeer.reconnect(); } catch (e) {}
             }
             updateHostBuzzerModalUI();
             document.getElementById('buzzer-host-modal').classList.remove('hidden');
@@ -1914,14 +1897,6 @@
 
         function closeBuzzerModal() {
             document.getElementById('buzzer-host-modal').classList.add('hidden');
-        }
-
-        function updateHostConnectedCount() {
-            const openCount = hostConnections.filter(c => c.open).length;
-            const countEl = document.getElementById('host-connected-count');
-            const labelEl = document.getElementById('toolbar-buzzer-label');
-            if (countEl) countEl.textContent = openCount;
-            if (labelEl) labelEl.textContent = openCount > 0 ? `Buzzers (${openCount})` : 'Phone Buzzers';
         }
 
         function updateHostBuzzerModalUI() {
@@ -1945,9 +1920,8 @@
 
             if (codeEl) codeEl.textContent = hostRoomCode || '----';
             if (urlEl) {
-                urlEl.textContent = joinUrl || 'Host this HTML file on https:// (e.g., Netlify Drop) to generate a scannable QR code.';
+                urlEl.textContent = joinUrl || 'Host this HTML file on https:// to generate a scannable QR code.';
             }
-            updateHostConnectedCount();
 
             if (qrContainer) {
                 qrContainer.innerHTML = '';
@@ -1993,9 +1967,9 @@
                 return;
             }
             closeJoinBuzzerPrompt();
-            if (studentPeer && !studentPeer.destroyed) {
-                try { studentPeer.destroy(); } catch (e) {}
-                studentPeer = null;
+            if (fbStudentEventSource) {
+                try { fbStudentEventSource.close(); } catch (e) {}
+                fbStudentEventSource = null;
             }
             window.location.hash = `#buzzer?room=${code}`;
             isBuzzerMode = true;
@@ -2003,66 +1977,76 @@
         }
 
         // Student Phone Client Logic (#buzzer?room=XXXX)
+        let activePhoneRoomCode = '';
+        let phoneClientId = 'p-' + Math.random().toString(36).slice(2, 9);
+
+        function setPhoneBadgeConnected() {
+            const badge = document.getElementById('phone-conn-badge');
+            if (!badge) return;
+            badge.textContent = '● Connected';
+            badge.className = 'px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold';
+        }
+
         function initStudentPhoneBuzzer() {
             const hashPart = window.location.hash || '';
             const match = hashPart.match(/room=([A-Z0-9]+)/i);
-            const roomCode = match ? match[1].toUpperCase() : '';
-            document.getElementById('phone-room-code-label').textContent = roomCode || 'MISSING';
+            activePhoneRoomCode = match ? match[1].toUpperCase() : '';
+            document.getElementById('phone-room-code-label').textContent = activePhoneRoomCode || 'MISSING';
 
-            if (!roomCode || typeof Peer === 'undefined') {
+            if (!activePhoneRoomCode) {
                 document.getElementById('phone-conn-badge').textContent = 'Invalid Room';
                 return;
             }
 
-            if (studentPeer && !studentPeer.destroyed) return;
-            try {
-                studentPeer = new Peer({ debug: 0 });
-            } catch (err) {
-                document.getElementById('phone-conn-badge').textContent = 'Sandbox Blocked';
-                return;
+            if (fbStudentEventSource) {
+                try { fbStudentEventSource.close(); } catch (e) {}
             }
 
-            const connectToHost = () => {
-                try {
-                    studentConn = studentPeer.connect(`bb-esl-${roomCode}`, { reliable: true });
-                } catch (err) {
-                    document.getElementById('phone-conn-badge').textContent = 'Connection Blocked';
-                    return;
-                }
+            // Register presence in the teacher's room
+            fetch(`${FIREBASE_DB_URL}/${FB_ROOM_PREFIX}/${activePhoneRoomCode}/clients/${phoneClientId}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ joinedAt: Date.now() })
+            }).catch(() => {});
 
-                studentConn.on('open', () => {
-                    const badge = document.getElementById('phone-conn-badge');
-                    badge.textContent = '● Connected';
-                    badge.className = 'px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold';
-                    renderStudentPhoneUI(latestPhoneSyncData || {
-                        whiteTeamName: 'White Team',
-                        blueTeamName: 'Blue Team',
-                        buzzerLocked: false
-                    });
-                });
-
-                studentConn.on('data', (data) => {
+            // Immediate fetch
+            fetch(`${FIREBASE_DB_URL}/${FB_ROOM_PREFIX}/${activePhoneRoomCode}/state.json`)
+                .then(r => r.json())
+                .then(data => {
                     if (data && data.type === 'SYNC_BUZZER') {
                         latestPhoneSyncData = data;
+                        setPhoneBadgeConnected();
                         renderStudentPhoneUI(data);
                     }
+                })
+                .catch(() => {});
+
+            // Live stream for lock/unlock & team name changes
+            const stateStreamUrl = `${FIREBASE_DB_URL}/${FB_ROOM_PREFIX}/${activePhoneRoomCode}/state.json`;
+            try {
+                fbStudentEventSource = new EventSource(stateStreamUrl);
+
+                fbStudentEventSource.addEventListener('put', (e) => {
+                    try {
+                        const msg = JSON.parse(e.data);
+                        if (msg && msg.data && msg.data.type === 'SYNC_BUZZER') {
+                            latestPhoneSyncData = msg.data;
+                            setPhoneBadgeConnected();
+                            renderStudentPhoneUI(msg.data);
+                        }
+                    } catch (err) {}
                 });
 
-                studentConn.on('close', () => {
+                fbStudentEventSource.onerror = () => {
                     const badge = document.getElementById('phone-conn-badge');
-                    badge.textContent = 'Reconnecting...';
-                    badge.className = 'px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold';
-                    document.getElementById('phone-giant-buzzer-btn').disabled = true;
-                    setTimeout(connectToHost, 2500);
-                });
-            };
-
-            studentPeer.on('open', connectToHost);
-            studentPeer.on('disconnected', () => {
-                if (studentPeer && !studentPeer.destroyed) {
-                    try { studentPeer.reconnect(); } catch (e) {}
-                }
-            });
+                    if (badge) {
+                        badge.textContent = 'Reconnecting...';
+                        badge.className = 'px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold';
+                    }
+                };
+            } catch (err) {
+                document.getElementById('phone-conn-badge').textContent = 'Connection Error';
+            }
         }
 
         function handlePhoneTeamChange(side) {
@@ -2118,12 +2102,10 @@
                     subEl.textContent = `${data.buzzedInTeamName || 'Other team'} was faster`;
                 }
             } else {
-                btn.disabled = !(studentConn && studentConn.open);
+                btn.disabled = !activePhoneRoomCode;
                 if (isBlue) {
-                    // Royal Blue Buzzer for Blue Team
                     btn.className = 'w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-sky-400 via-blue-600 to-blue-900 text-white border-8 border-white shadow-[0_12px_45px_rgba(37,99,235,0.85)] active:scale-95 disabled:opacity-45 flex flex-col items-center justify-center transition-all cursor-pointer touch-manipulation';
                 } else {
-                    // Crisp White Buzzer for White Team
                     btn.className = 'w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-white via-slate-100 to-slate-300 text-slate-950 border-8 border-amber-400 shadow-[0_12px_45px_rgba(255,255,255,0.65)] active:scale-95 disabled:opacity-45 flex flex-col items-center justify-center transition-all cursor-pointer touch-manipulation';
                 }
                 iconEl.textContent = '🔔';
@@ -2133,17 +2115,21 @@
         }
 
         function sendMobileBuzz() {
-            if (!studentConn || !studentConn.open) return;
+            if (!activePhoneRoomCode) return;
             soundFX.playStudentBuzz();
             if (navigator.vibrate) {
                 try { navigator.vibrate(120); } catch (e) {}
             }
             const playerName = document.getElementById('phone-player-name')?.value || '';
-            studentConn.send({
-                type: 'BUZZ',
-                side: selectedPhoneSide,
-                playerName
-            });
+            fetch(`${FIREBASE_DB_URL}/${FB_ROOM_PREFIX}/${activePhoneRoomCode}/buzz.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    side: selectedPhoneSide,
+                    playerName,
+                    ts: Date.now()
+                })
+            }).catch(() => {});
         }
 
         // =========================================================================
